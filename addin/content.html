@@ -35,7 +35,7 @@
       var y = w.scrollY || d.documentElement.scrollTop || 0;
       var target = dir === 0 ? 0 : Math.max(0, Math.min(max, y + dir * w.innerHeight * 0.82));
       var ph = w.__ph;
-      if (ph && ph.lenis && ph.lenis.scrollTo) { try { ph.lenis.scrollTo(target, { duration: 0.6 }); return; } catch(e){} }
+      if (ph && ph.lenis && ph.lenis.scrollTo) { try { ph.lenis.scrollTo(target, { duration: 0.6, force: true }); return; } catch(e){} }
       try { w.scrollTo({ top: target, behavior: 'smooth' }); } catch(e){ w.scrollTo(0, target); }
     }
     document.getElementById('bUp').addEventListener('click', function(){ scrollByStep(-1); });
