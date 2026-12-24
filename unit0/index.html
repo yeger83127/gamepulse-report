@@ -115,7 +115,7 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
    ============================================================ */
 (function(){
   'use strict';
-  var CFG = { speed:1, once:true, bg:'#0c0907', accent:'#f2804a', cream:'#f3ead8' };
+  var CFG = { speed:1, once:false, bg:'#0c0907', accent:'#f2804a', cream:'#f3ead8' };
   var ext = window.EyeLoaderConfig || {};
   for (var k in ext) { if (Object.prototype.hasOwnProperty.call(ext, k)) CFG[k] = ext[k]; }
 
@@ -642,8 +642,13 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
   }
 
   function boot(force){
-    if(!force && CFG.once){
-      try{ if(window.sessionStorage.getItem('unit0-eyeloader-seen')){ showStatic(); return; } }catch(e){}
+    if(!force){
+      try{
+        if(window.sessionStorage.getItem('unit0-eyeloader-skip')){
+          window.sessionStorage.removeItem('unit0-eyeloader-skip');
+          showStatic(); return;
+        }
+      }catch(e){}
     }
     if(reduce){ showStatic(); return; }
     startLoader();
@@ -789,6 +794,7 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
   Array.prototype.forEach.call(document.querySelectorAll('[data-person]'), function(el){
     el.addEventListener('click', function(e){ e.preventDefault(); openPerson(parseInt(el.getAttribute('data-person'),10)); });
   });
+  pmGo.addEventListener('click', function(){ try{ window.sessionStorage.setItem('unit0-eyeloader-skip','1'); }catch(e){} });
   document.getElementById('pmX').addEventListener('click', closePerson);
   document.getElementById('pmBack').addEventListener('click', closePerson);
   window.addEventListener('keydown', function(e){ if(e.key==='Escape') closePerson(); });
