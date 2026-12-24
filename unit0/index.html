@@ -27,9 +27,9 @@ nav a:hover,nav a[aria-current="page"]{border-bottom-color:currentColor}
 
 .covers{position:absolute;inset:0;z-index:2;pointer-events:none;perspective:1200px}
 .cover{position:absolute;width:calc(var(--w) * var(--u));left:calc((var(--x) - var(--w) / 2) * var(--u));top:calc(var(--y) * var(--u));aspect-ratio:872 / 1168;transform-origin:50% 0;font-size:calc(var(--w) * var(--u) * 0.242);--drop:calc(100vh + 20%);transform:translateY(var(--drop)) rotate(var(--tilt)) rotateY(calc(var(--ry,0)*1deg)) rotateX(calc(var(--rx,0)*1deg));transition:transform 1s cubic-bezier(.16,1,.3,1);transform-style:preserve-3d;pointer-events:auto;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.volt{--x:226;--y:372;--w:356;--tilt:-8.3deg;--ry:16;--rx:-4;z-index:1}
-.echo{--x:1204;--y:368;--w:330;--tilt:6deg;--ry:-16;--rx:-4;z-index:2}
-.scan{--x:740;--y:340;--w:344;--tilt:-4.4deg;--ry:-1;--rx:-6;z-index:3}
+.volt{--x:720;--y:330;--w:400;--tilt:-4.4deg;--ry:-1;--rx:-6;z-index:3}
+.echo{--x:1180;--y:326;--w:400;--tilt:6deg;--ry:-16;--rx:-4;z-index:2}
+.scan{--x:260;--y:330;--w:400;--tilt:-8.3deg;--ry:16;--rx:-4;z-index:1}
 
 html.eye-loaded .word span{clip-path:inset(-5% -2% -5% 0)}
 html.eye-loaded .word span:nth-child(1){transition-delay:0s}
@@ -145,7 +145,7 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
 .echo .cv-mark b{background:#ff7a45}
 .cv-person{position:absolute;left:50%;bottom:-.02em;width:101%;height:auto;transform:translateX(-50%) translateZ(58px);pointer-events:none;user-select:none;display:block;transition:transform .5s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 .18em .2em rgba(32,16,4,.32)) drop-shadow(0 .02em .02em rgba(32,16,4,.25))}
 .cover:hover .cv-person{transform:translateX(-50%) translateZ(84px)}
-.cv-badge{position:absolute;left:.17em;bottom:.17em;transform:translateZ(88px);display:flex;align-items:baseline;gap:.8em;padding:.95em 1.4em;border-radius:999px;background:rgba(15,11,8,.93);border:1px solid rgba(243,234,216,.3);box-shadow:0 1.5em 2.8em rgba(0,0,0,.5);white-space:nowrap;font-size:.1em;line-height:1;transition:transform .5s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.cv-badge{position:absolute;left:.17em;bottom:5em;transform:translateZ(88px);display:flex;align-items:baseline;gap:.8em;padding:.95em 1.4em;border-radius:999px;background:rgba(15,11,8,.93);border:1px solid rgba(243,234,216,.3);box-shadow:0 1.5em 2.8em rgba(0,0,0,.5);white-space:nowrap;font-size:.1em;line-height:1;transition:transform .5s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .cover:hover .cv-badge{transform:translateZ(118px)}
 .cv-badge b{font-size:1.75em;letter-spacing:.08em;color:#f7efe0;font-weight:500}
 .cv-badge i{font-style:normal;font-size:1.16em;letter-spacing:.07em;color:rgba(243,234,216,.7)}
@@ -754,11 +754,6 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
       <img class="cv-person" src="yh.webp" alt="" draggable="false">
       <span class="cv-badge"><b>杨慧</b><i>数据来源 · 爬取脚本</i><em>→</em></span>
     </a>
-  </div>
-  <div class="people">
-    <a class="pp" href="../kv/index.html" data-person="0"><b>张飞扬</b><i>建模与数据迁移</i><em>→</em></a>
-    <a class="pp" href="../phosphor/index.html" data-person="1"><b>杨慧</b><i>数据来源 · 爬取脚本</i><em>→</em></a>
-    <a class="pp" href="../ambrel/index.html" data-person="2"><b>王镇涛</b><i>Sqoop 入库 · 实时可视化</i><em>→</em></a>
   </div>
 </main>
 <script>
