@@ -16,7 +16,7 @@
   <iframe id="fr" src="../unit0/index.html" title="GamePulse 答辩汇报" allow="fullscreen; autoplay" allowfullscreen></iframe>
   <script>
     var fr = document.getElementById('fr'), tip = document.getElementById('tip');
-    fr.addEventListener('load', function(){ tip.classList.add('off'); });
+    fr.addEventListener('load', function(){ tip.classList.add('off'); try { fr.contentWindow.sessionStorage.setItem('gp_ppt','1'); } catch(e){} });
   </script>
 </body>
 </html>
