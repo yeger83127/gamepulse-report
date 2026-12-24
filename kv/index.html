@@ -59,10 +59,13 @@ html.sticky .hero{position:fixed;top:0;left:0;right:0;height:100vh;height:100svh
 /* ============ Section 2: stats (desktop) ============ */
 .stats{position:relative;z-index:3;background:transparent}
 .pin{position:sticky;top:min(0px,calc(100vh - 900*var(--us)));height:calc(900*var(--us));z-index:1}
-.ph{position:absolute;left:calc(64*var(--us));top:calc(93*var(--us));width:calc(440*var(--us));height:calc(236*var(--us));overflow:hidden;background:#1d3b44}
-.ph i{position:absolute;inset:0;display:block;background:#1e1613 url("zfy.webp") 50% 12%/cover no-repeat;transform-origin:50% 50%}
-.ph{background:#1e1613}
-.ph::after{content:"张飞扬 · 数仓建模与数据迁移";position:absolute;left:12px;bottom:10px;z-index:2;pointer-events:none;padding:5px 12px;border-radius:999px;background:rgba(12,10,9,.78);border:1px solid rgba(245,240,232,.22);font-family:"Archivo","Microsoft YaHei",system-ui,sans-serif;font-size:12px;letter-spacing:.05em;color:#f3ead8;line-height:1.3}
+.ph{position:absolute;left:calc(64*var(--us));top:calc(93*var(--us));width:calc(440*var(--us));height:calc(236*var(--us));overflow:visible;background:transparent}
+.ph i{position:absolute;left:0;right:0;bottom:0;height:calc(142*var(--us));display:block;border-radius:calc(18*var(--us));background:linear-gradient(150deg,#ffffff 0%,#eef2ff 55%,#dfe7ff 100%);border:1px solid rgba(47,99,255,.42);box-shadow:0 calc(16*var(--us)) calc(36*var(--us)) rgba(30,50,120,.18),inset 0 0 0 1px rgba(255,255,255,.85);transform-origin:50% 100%}
+.ph .pv-person{position:absolute;left:calc(10*var(--us));bottom:calc(-2*var(--us));height:calc(300*var(--us));width:auto;max-width:none;z-index:2;pointer-events:none;user-select:none;transform:perspective(900px) translateZ(40px) rotateY(4deg);transform-origin:50% 100%;filter:drop-shadow(0 calc(16*var(--us)) calc(18*var(--us)) rgba(15,25,60,.28)) drop-shadow(0 2px 3px rgba(15,25,60,.2))}
+.ph .pv-tx{position:absolute;left:calc(246*var(--us));right:calc(22*var(--us));bottom:calc(30*var(--us));z-index:3;display:flex;flex-direction:column;gap:calc(4*var(--us));line-height:1.2;text-align:left}
+.ph .pv-k{font-family:"Archivo","Smiley Sans",system-ui,sans-serif;font-size:max(10px,calc(11*var(--us)));letter-spacing:.26em;color:var(--cobalt)}
+.ph .pv-n{font-family:"Smiley Sans","LXGW WenKai","Microsoft YaHei",sans-serif;font-size:max(18px,calc(27*var(--us)));letter-spacing:.06em;color:var(--ink);font-weight:700}
+.ph .pv-r{font-family:"Archivo","Microsoft YaHei",system-ui,sans-serif;font-size:max(11px,calc(12.5*var(--us)));letter-spacing:.04em;color:var(--muted)}
 .big{position:absolute;left:calc(64*var(--us));top:calc(383*var(--us));font-family:"Anton",Impact,sans-serif;font-weight:400;font-size:calc(105*var(--us));line-height:1;letter-spacing:.02em;text-transform:uppercase;color:var(--ink)}
 .col{position:relative;z-index:2;margin-top:calc(-900*var(--us));height:calc(1341*var(--us))}
 .intro{position:absolute;left:calc(594*var(--us));top:calc(117*var(--us));width:calc(440*var(--us));font-family:"Archivo",system-ui,sans-serif;font-weight:400;font-size:max(calc(17.9*var(--us)),12.5px);line-height:1.36;color:var(--muted2)}
@@ -220,7 +223,7 @@ html.lm-open,html.lm-open body{overflow:hidden}
 
 <section class="stats" id="about">
   <div class="pin">
-    <div class="ph ent" role="img" aria-label="张飞扬 · 数仓建模与数据迁移"><i></i></div>
+    <div class="ph ent" role="img" aria-label="主讲人 张飞扬 · 数仓建模与数据迁移"><i></i><img class="pv-person" src="zfy.webp" alt="张飞扬" draggable="false"><span class="pv-tx"><span class="pv-k">主讲 · 汇报人</span><span class="pv-n">张飞扬</span><span class="pv-r">数仓 · 建模与数据迁移</span></span></div>
     <h2 class="big">
       <span class="ln ent">口径先统一</span>
       <span class="ln ent">四层再建模</span>
