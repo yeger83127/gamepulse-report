@@ -557,7 +557,7 @@ function layout(){
   } else {
     gs=uv; gOx=vw-1440*uv; gOy=Math.min(0,(heroH-900*uv)/2); canvasH=heroH;
   }
-  DPR=Math.min((function(){try{return sessionStorage.getItem('gp_ppt')==='1'}catch(e){return false}})()?1:2, window.devicePixelRatio||1);
+  DPR=Math.min((function(){try{return sessionStorage.getItem('gp_ppt')==='1'||/\/addin\/content\.html$/.test(window.top.location.pathname)}catch(e){return false}})()?1:2, window.devicePixelRatio||1);
   var cw=Math.max(1,Math.round(vw*DPR)), ch=Math.max(1,Math.round(canvasH*DPR));
   if(canvas.width!==cw) canvas.width=cw;
   if(canvas.height!==ch) canvas.height=ch;
