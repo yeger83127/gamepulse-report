@@ -384,8 +384,8 @@ var armed=!!RM, glitchState=0;
 var startTime=performance.now();
 var dur=4.04;
 var curT=0, seeking=false, lastNow=0, lastY=0, speed=0;
-var SRC_HD='truck.mp4';
-var SRC_SD='truck.mp4';
+var SRC_HD='truck_hd.mp4';
+var SRC_SD='truck_sd.mp4';
 
 /* ---------- custom property registration ---------- */
 try{ if(window.CSS && CSS.registerProperty){ CSS.registerProperty({name:'--hl', syntax:'<number>', inherits:true, initialValue:'1'}); } }catch(e){}
@@ -557,7 +557,7 @@ function layout(){
   } else {
     gs=uv; gOx=vw-1440*uv; gOy=Math.min(0,(heroH-900*uv)/2); canvasH=heroH;
   }
-  DPR=Math.min((function(){try{return sessionStorage.getItem('gp_ppt')==='1'||/\/addin\/content\.html$/.test(window.top.location.pathname)}catch(e){return false}})()?1:2, window.devicePixelRatio||1);
+  DPR=Math.min(2, window.devicePixelRatio||1);
   var cw=Math.max(1,Math.round(vw*DPR)), ch=Math.max(1,Math.round(canvasH*DPR));
   if(canvas.width!==cw) canvas.width=cw;
   if(canvas.height!==ch) canvas.height=ch;

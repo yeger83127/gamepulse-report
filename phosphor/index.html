@@ -989,7 +989,7 @@ $$('.p-down').forEach((btn,i)=>{
 /* ============ 3D: scroll states, screen canvas, floppy, coin ============ */
 const SCR={x:-0.02, y:0.43, z:0.012};
 const renderer=new THREE.WebGLRenderer({canvas:canvas3d, antialias:true, alpha:true});
-renderer.setPixelRatio(Math.min((function(){try{return sessionStorage.getItem('gp_ppt')==='1'||/\/addin\/content\.html$/.test(window.top.location.pathname)}catch(e){return false}})()?1:2, window.devicePixelRatio||1));
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.05;
