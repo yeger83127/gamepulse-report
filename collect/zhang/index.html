@@ -1,0 +1,1329 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GamePulse 数据采集与清洗</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f4f1ea;
+  --ink:#141414;
+  --mute:#86827a;
+  --line:rgba(20,20,20,.1);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --out:cubic-bezier(.16,1,.3,1);
+  --bw:184px; --bh:244px; --d:15.6px;
+  --yellow:#ffe066;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;overflow:hidden;margin:0}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -webkit-user-select:none;user-select:none;
+  position:relative;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:500;pointer-events:none;opacity:.35;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36  0 0 0 0 .28  0 0 0 0 .2  0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:300px 300px;
+}
+button{font-family:inherit}
+
+/* ============ stage + books ============ */
+#stage{position:absolute;inset:0;z-index:4;perspective:1900px;touch-action:none;overflow:hidden}
+.book{
+  position:absolute;left:0;top:0;
+  width:var(--bw);height:var(--bh);
+  transform-style:preserve-3d;
+  will-change:transform,opacity;
+  cursor:grab;
+}
+.b3d{position:absolute;inset:0;transform-style:preserve-3d}
+.face{
+  position:absolute;left:50%;top:50%;
+  margin-left:calc(var(--bw) / -2);margin-top:calc(var(--bh) / -2);
+  width:var(--bw);height:var(--bh);
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+  border-radius:2px 5px 5px 2px;
+  overflow:hidden;
+}
+.face.front{
+  transform:translateZ(calc(var(--d) / 2)) rotateY(calc(var(--open,0) * -158deg));
+  transform-origin:left center;
+  transform-style:preserve-3d;
+  -webkit-backface-visibility:visible;backface-visibility:visible;
+  overflow:visible;border-radius:2px 5px 5px 2px;
+  box-shadow:0 12px 26px rgba(36,26,14,.16);
+}
+.face.front .cv{
+  position:absolute;inset:0;border-radius:2px 5px 5px 2px;overflow:hidden;
+  background-color:var(--cover);
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+}
+.face.front .cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.face.front .hinge{position:absolute;left:3.2%;top:0;bottom:0;width:1.6%;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.28) 55%,rgba(0,0,0,.14));pointer-events:none;z-index:3}
+.face.front .sheen{
+  position:absolute;left:-28%;top:0;bottom:0;width:156%;z-index:2;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,0) 18%,rgba(255,255,255,.62) 48%,rgba(255,255,255,0) 78%);
+  mix-blend-mode:soft-light;transform:translateX(var(--gx,-24%));will-change:transform;
+}
+.face.front .inside{
+  position:absolute;inset:0;border-radius:5px 2px 2px 5px;
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+  transform:rotateY(180deg) translateZ(.4px);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);
+  background-color:var(--endpaper);
+  background-image:linear-gradient(90deg,rgba(0,0,0,.24),rgba(0,0,0,0) 12%,rgba(255,255,255,.06));
+}
+.face.page1{
+  transform:translateZ(calc(var(--d) / 2 - 1.5px));
+  background:#fbf8f1;border-radius:2px 5px 5px 2px;
+  padding:calc(var(--bw) * .085);
+  display:flex;flex-direction:column;
+  box-shadow:inset calc(var(--bw) * .085) 0 calc(var(--bw) * .115) calc(var(--bw) * -.075) rgba(0,0,0,.34);
+  color:#222;
+}
+.p1-cat{font:600 calc(var(--bw) * .054)/1.25 "Inter","Microsoft YaHei",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#959086}
+.p1-title{margin-top:calc(var(--bw) * .05);font:700 calc(var(--bw) * .145)/1.02 "Inter Tight","Smiley Sans","Microsoft YaHei",sans-serif;letter-spacing:-.02em}
+.p1-note{margin-top:calc(var(--bw) * .06);font:400 calc(var(--bw) * .061)/1.45 "Inter","Microsoft YaHei",sans-serif;color:#4a463f;flex:1;overflow:hidden}
+.p1-foot{display:flex;justify-content:space-between;align-items:baseline;font-size:calc(var(--bw) * .052);color:#3a3733;padding-top:calc(var(--bw) * .03);border-top:1px solid var(--line)}
+.p1-foot b{font-weight:600}
+.p1-foot i{font-style:normal;color:#959086}
+.face.back{
+  transform:rotateY(180deg) translateZ(calc(var(--d) / 2));
+  background-color:var(--spine);border-radius:5px 2px 2px 5px;
+  background-image:linear-gradient(135deg,rgba(255,255,255,.14),rgba(0,0,0,.18));
+}
+.face.spine{
+  width:var(--d);height:var(--bh);margin-left:calc(var(--d) / -2);margin-top:calc(var(--bh) / -2);
+  transform:rotateY(-90deg) translateZ(calc(var(--bw) / 2));
+  background-color:var(--spine);border-radius:2px 0 0 2px;
+  background-image:linear-gradient(90deg,rgba(255,255,255,.26),rgba(255,255,255,0) 30%,rgba(0,0,0,.24));
+}
+.face.fore{
+  width:var(--d);height:var(--bh);margin-left:calc(var(--d) / -2);margin-top:calc(var(--bh) / -2);
+  transform:rotateY(90deg) translateZ(calc(var(--bw) / 2));
+  background:repeating-linear-gradient(90deg,#fbf8f1 0 2px,#e4dccd 2px 3px);
+  border-radius:0 2px 2px 0;
+}
+.face.top{
+  width:var(--bw);height:var(--d);margin-left:calc(var(--bw) / -2);margin-top:calc(var(--d) / -2);
+  transform:rotateX(90deg) translateZ(calc(var(--bh) / 2));
+  background:repeating-linear-gradient(0deg,#fbf8f1 0 1px,#e6dfd2 1px 3px);
+  border-radius:2px 2px 0 0;
+}
+.face.bottom{
+  width:var(--bw);height:var(--d);margin-left:calc(var(--bw) / -2);margin-top:calc(var(--d) / -2);
+  transform:rotateX(-90deg) translateZ(calc(var(--bh) / 2));
+  background:repeating-linear-gradient(0deg,#efe8dc 0 1px,#ded4c3 1px 3px);
+  border-radius:0 0 2px 2px;
+}
+.bshadow{
+  position:absolute;left:0;top:0;z-index:2;pointer-events:none;
+  width:var(--bw);height:calc(var(--bw) * .18);border-radius:50%;
+  background:rgba(58,44,28,.34);filter:blur(16px);will-change:transform,opacity;
+}
+
+/* ============ hero ui ============ */
+.ui{position:absolute;inset:0;z-index:20;pointer-events:none;transition:opacity .45s var(--out)}
+.counter{position:absolute;left:26px;top:26px;font-size:13px;font-weight:500;color:var(--mute);letter-spacing:.01em}
+.brand{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center;font-family:"Inter Tight",sans-serif;font-weight:700;font-size:25px;line-height:.86;letter-spacing:-.04em;color:var(--ink);pointer-events:auto;text-decoration:none;cursor:pointer}
+.brand span{display:block}
+.brand .wm-sub{font-family:"Inter",sans-serif;font-weight:600;font-size:11px;letter-spacing:.16em;line-height:1.2;margin-top:4px;color:var(--mute)}
+
+.search-wrap{position:absolute;left:50%;top:76px;transform:translateX(-50%);width:min(340px,66vw);pointer-events:auto;z-index:24}
+.search{position:relative;display:flex;align-items:center;gap:8px;height:42px;padding:0 12px 0 16px;border-radius:999px;background:rgba(251,250,246,.86);border:1px solid var(--line);box-shadow:0 8px 28px rgba(20,20,20,.06);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:box-shadow .3s,border-color .3s}
+.search:focus-within{box-shadow:0 10px 34px rgba(20,20,20,.12);border-color:rgba(20,20,20,.2)}
+.search svg{width:15px;height:15px;flex:none;color:var(--mute)}
+.search input{flex:1;min-width:0;border:0;background:transparent;outline:none;font:400 13.5px "Inter",sans-serif;color:var(--ink)}
+.search input::placeholder{color:var(--mute)}
+.search kbd{font:500 11px "Inter",sans-serif;color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:2px 6px;background:rgba(255,255,255,.55);line-height:1.2}
+.results{position:absolute;left:0;right:0;top:calc(100% + 8px);display:none;padding:6px;border-radius:16px;background:rgba(251,250,246,.97);border:1px solid var(--line);box-shadow:0 24px 54px rgba(20,20,20,.15);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);max-height:336px;overflow:auto}
+.results.show{display:block}
+.res-item{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:11px;cursor:pointer}
+.res-item:hover,.res-item.sel{background:rgba(20,20,20,.065)}
+.res-thumb{width:34px;height:44px;flex:none;border-radius:3px 5px 5px 3px;background-size:cover;background-position:center;background-repeat:no-repeat;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.res-tx{min-width:0}
+.res-tx b{display:block;font:600 13.5px "Inter Tight",sans-serif;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res-tx span{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+mark{background:var(--yellow);color:inherit;border-radius:2px;padding:0 1px}
+.no-match{padding:16px;text-align:center;font-size:13px;color:var(--mute)}
+
+.shelf-wrap{position:absolute;right:26px;top:22px;z-index:24;pointer-events:auto}
+.shelf-btn{height:38px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:rgba(251,250,246,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font:500 13px "Inter",sans-serif;color:var(--ink);display:flex;align-items:center;gap:8px;cursor:pointer;transition:background .25s,transform .25s var(--spring)}
+.shelf-btn:hover{background:#fff;transform:translateY(-1px)}
+.shelf-btn .count{min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--ink);color:var(--paper);font:600 11px/19px "Inter",sans-serif;text-align:center;display:inline-block}
+.shelf-btn .count.bump{animation:bump .5s var(--spring)}
+@keyframes bump{0%{transform:scale(1)}45%{transform:scale(1.6)}100%{transform:scale(1)}}
+.shelf-drop{position:absolute;right:0;top:calc(100% + 10px);width:244px;display:none;padding:10px;border-radius:16px;background:rgba(251,250,246,.97);border:1px solid var(--line);box-shadow:0 24px 54px rgba(20,20,20,.15);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.shelf-drop.show{display:block}
+.shelf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.shelf-item{cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.shelf-thumb{width:100%;aspect-ratio:.72;border-radius:2px 4px 4px 2px;background-size:cover;background-position:center;background-repeat:no-repeat;box-shadow:0 4px 10px rgba(0,0,0,.18);transition:transform .3s var(--spring)}
+.shelf-item:hover .shelf-thumb{transform:translateY(-3px)}
+.shelf-item span{font-size:9.5px;line-height:1.2;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.shelf-empty{padding:14px 6px;text-align:center;font-size:12px;color:var(--mute)}
+
+/* copy */
+.copy{
+  position:absolute;left:50%;top:43.5%;transform:translate(-50%,-50%);
+  width:min(920px,94vw);z-index:6;text-align:center;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;
+  transition:transform .95s var(--out),opacity .55s var(--out);
+}
+body.grid .copy{transform:translate(-50%,-50%) translateY(-17vh) scale(.56)}
+.headline{
+  margin:0;font-family:"Inter Tight","Smiley Sans","Microsoft YaHei",sans-serif;font-weight:500;
+  font-size:clamp(40px,5.6vw,92px);letter-spacing:-.045em;line-height:1.02;color:var(--ink);
+}
+.headline .line{display:block;overflow:hidden;padding:0 .06em .04em}
+.headline .line>span{display:inline-block;transform:translateY(118%);animation:rise 1.05s var(--out) forwards;animation-delay:.12s}
+.headline .line:nth-child(2)>span{animation-delay:.24s}
+@keyframes rise{to{transform:translateY(0)}}
+.mini{
+  display:inline-block;position:relative;width:.62em;height:.84em;margin:0 .07em;vertical-align:-.1em;
+  transform:rotate(-9deg);cursor:pointer;pointer-events:auto;perspective:520px;
+  transition:transform .35s var(--spring);
+}
+.mini:hover{transform:rotate(-9deg) scale(1.12)}
+.mini3d{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .62s var(--out);transform:rotateY(0deg)}
+.mf{position:absolute;inset:0;border-radius:2px 4px 4px 2px;overflow:hidden;background-size:cover;background-position:center;background-repeat:no-repeat;-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 4px 10px rgba(30,20,10,.28)}
+.mf.back{transform:rotateY(180deg)}
+
+.subline{margin:18px 0 0;font-size:15px;color:var(--mute);letter-spacing:-.005em}
+.cta{
+  margin-top:24px;height:46px;padding:0 20px 0 24px;border-radius:999px;border:none;cursor:pointer;pointer-events:auto;
+  display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);
+  font:500 14px "Inter",sans-serif;letter-spacing:.005em;
+  transition:transform .35s var(--spring),background .3s,box-shadow .3s;
+  box-shadow:0 8px 22px rgba(20,20,20,.15);
+}
+.cta:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(20,20,20,.22)}
+.cta .arr{display:inline-block;font-size:16px;line-height:1;transition:transform .38s var(--spring)}
+.cta:hover .arr{transform:rotate(-45deg)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:26px;pointer-events:auto}
+.chip{
+  height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);cursor:pointer;
+  background:rgba(251,250,246,.72);font:500 12.5px "Inter",sans-serif;color:var(--ink);
+  display:inline-flex;align-items:center;gap:6px;
+  transition:background .25s,color .25s,border-color .25s,transform .25s var(--spring);
+}
+.chip b{font-weight:600;color:var(--mute);font-size:11.5px;transition:color .25s}
+.chip:hover{transform:translateY(-1px);background:#fff}
+.chip.active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip.active b{color:rgba(251,250,246,.64)}
+
+.corner{position:absolute;z-index:20;font:500 12.5px "Inter",sans-serif;color:var(--mute);letter-spacing:.01em;transition:opacity .4s var(--out)}
+.corner.bl{left:26px;bottom:24px;pointer-events:none}
+.corner.br{right:26px;bottom:24px;pointer-events:auto}
+.switch{display:flex;padding:3px;border-radius:999px;background:rgba(251,250,246,.82);border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(20,20,20,.05)}
+.switch button{height:30px;padding:0 14px;border:none;border-radius:999px;background:transparent;font:500 12.5px "Inter",sans-serif;color:var(--mute);cursor:pointer;transition:background .25s,color .25s}
+.switch button.on{background:var(--ink);color:var(--paper)}
+
+.toast{
+  position:absolute;left:50%;bottom:70px;z-index:70;transform:translateX(-50%) translateY(16px) scale(.96);
+  opacity:0;pointer-events:none;height:40px;padding:0 20px;border-radius:999px;display:flex;align-items:center;
+  background:var(--ink);color:var(--paper);font:500 13px "Inter",sans-serif;letter-spacing:.005em;white-space:nowrap;
+  box-shadow:0 12px 30px rgba(20,20,20,.25);transition:opacity .35s var(--out),transform .45s var(--spring);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+
+.tooltip{
+  position:fixed;left:0;top:0;z-index:65;opacity:0;pointer-events:none;
+  height:32px;padding:0 13px;border-radius:999px;display:flex;align-items:center;gap:5px;
+  background:var(--ink);color:var(--paper);font:500 12px "Inter",sans-serif;white-space:nowrap;
+  transition:opacity .18s ease;box-shadow:0 8px 20px rgba(20,20,20,.22);
+}
+.tooltip b{font-weight:600}
+.tooltip i{font-style:normal;opacity:.6}
+.tooltip.show{opacity:1}
+
+/* ============ focus view ============ */
+body.focus .copy,body.focus .ui,body.focus .corner{opacity:0;pointer-events:none}
+.focus-close{
+  position:fixed;left:24px;top:24px;z-index:48;width:52px;height:52px;border-radius:50%;border:none;cursor:pointer;
+  background:var(--ink);color:var(--paper);font-size:26px;line-height:1;display:grid;place-items:center;
+  opacity:0;pointer-events:none;transform:scale(.7);transition:opacity .4s var(--out),transform .5s var(--spring);
+}
+body.focus .focus-close{opacity:1;pointer-events:auto;transform:none}
+.focus-nav{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:48;display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .4s var(--out)}
+body.focus .focus-nav{opacity:1;pointer-events:auto}
+.focus-nav button{width:54px;height:54px;border-radius:50%;border:1px solid rgba(20,20,20,.2);cursor:pointer;background:rgba(251,250,246,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-size:24px;line-height:1;display:grid;place-items:center;transition:background .25s,color .25s,transform .3s var(--spring)}
+.focus-nav button:hover{background:var(--ink);color:var(--paper);transform:translateY(-2px)}
+
+.panel{
+  position:fixed;left:57%;top:50%;width:min(520px,38vw);z-index:40;
+  transform:translateY(-44%);opacity:0;pointer-events:none;
+  transition:opacity .45s var(--out),transform .7s var(--out);
+}
+body.focus .panel{opacity:1;pointer-events:auto;transform:translateY(-50%)}
+.panel>*{opacity:0;transform:translateY(20px);transition:opacity .6s var(--out),transform .75s var(--out);transition-delay:calc(var(--i,0) * 70ms + 240ms)}
+body.focus .panel>*{opacity:1;transform:none}
+.p-meta{font:600 11.5px "Inter",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.p-title{margin:8px 0 4px;font-family:"Inter Tight","Smiley Sans","Microsoft YaHei",sans-serif;font-weight:600;font-size:clamp(28px,3.6vw,54px);line-height:1;letter-spacing:-.03em;color:var(--ink);word-break:break-word}
+.p-author{margin:0;font-size:14.5px;color:var(--ink);opacity:.78}
+.p-info{display:flex;flex-wrap:wrap;gap:8px 22px;margin:20px 0 16px;padding:13px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.p-info b{font-weight:600;color:var(--ink)}
+.p-note{margin:0 0 24px;font-size:15px;line-height:1.62;color:#34322e;max-width:46ch}
+.p-actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn-black{height:44px;padding:0 22px;border-radius:999px;border:none;cursor:pointer;background:var(--ink);color:var(--paper);font:500 13.5px "Inter",sans-serif;transition:transform .3s var(--spring),background .3s}
+.btn-black:hover{transform:translateY(-2px)}
+.btn-outline{height:44px;padding:0 22px;border-radius:999px;border:1px solid rgba(20,20,20,.28);cursor:pointer;background:transparent;color:var(--ink);font:500 13.5px "Inter",sans-serif;transition:background .25s,transform .3s var(--spring),border-color .25s,color .25s}
+.btn-outline:hover{background:rgba(20,20,20,.06);transform:translateY(-2px)}
+.btn-outline.added{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
+.fly{position:fixed;left:0;top:0;z-index:300;pointer-events:none;border-radius:2px 5px 5px 2px;background-size:cover;background-position:center;background-repeat:no-repeat;box-shadow:0 14px 30px rgba(30,20,10,.28);will-change:transform}
+
+/* ============ responsive ============ */
+@media (max-width:760px){
+  .counter,.corner.bl{display:none}
+  .brand{font-size:21px;top:12px}
+  .search-wrap{top:60px;width:min(340px,76vw)}
+  .search{height:38px;padding:0 10px 0 13px;gap:6px}
+  .search input{font-size:12.5px}
+  .shelf-wrap{right:12px;top:14px}
+  .shelf-btn{height:34px;padding:0 11px;font-size:12px;gap:6px}
+  .shelf-drop{right:0;top:calc(100% + 8px);width:216px}
+  .copy{top:41%;width:96vw}
+  .headline{font-size:10.2vw}
+  .subline{margin-top:12px;font-size:12.5px;padding:0 14px}
+  .cta{margin-top:18px;height:42px;padding:0 16px 0 20px;font-size:13px}
+  .chips{margin-top:18px;gap:6px}
+  .chip{height:30px;padding:0 10px;font-size:11px}
+  .corner.br{left:50%;right:auto;bottom:16px;transform:translateX(-50%)}
+  .toast{bottom:64px}
+  .focus-close{left:14px;top:14px;width:40px;height:40px;font-size:19px}
+  .focus-nav{left:auto;right:14px;top:14px;bottom:auto;transform:none}
+  .focus-nav button{width:46px;height:46px;font-size:20px}
+  .panel{left:0;right:0;top:auto;bottom:0;width:auto;transform:translateY(30px);padding:18px 20px 22px;max-height:48vh;overflow:auto;background:linear-gradient(180deg,rgba(244,241,234,0) 0%,rgba(244,241,234,.96) 20%)}
+  body.focus .panel{transform:none}
+  .p-title{font-size:clamp(26px,7.4vw,38px)}
+  .p-note{display:none}
+  .p-info{margin:12px 0 10px;padding:9px 0;font-size:11.5px;gap:6px 14px}
+  .btn-black,.btn-outline{height:40px;padding:0 16px;font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .headline .line>span{animation:none;transform:none}
+}
+
+
+.hero-screen{position:relative;height:100vh;min-height:560px;overflow:hidden}
+
+/* ===== multi-page script intro (inside focus) ===== */
+.face.page1{transform-origin:left center}
+.face.page1.turn{animation:pgTurn .52s var(--out)}
+@keyframes pgTurn{0%{transform:translateZ(calc(var(--d) / 2 - 1.5px)) rotateY(-72deg);opacity:.35}100%{transform:translateZ(calc(var(--d) / 2 - 1.5px)) rotateY(0deg);opacity:1}}
+.p-page{margin-top:16px;min-height:196px;max-height:32vh;overflow:auto;padding-right:4px}
+.p-page.in{animation:pgFade .45s var(--out)}
+@keyframes pgFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.pg-top{display:flex;justify-content:space-between;align-items:baseline;font:600 10.5px "Inter",sans-serif;letter-spacing:.14em;color:var(--mute);margin-bottom:9px;text-transform:uppercase}
+.pg-n{font-family:Consolas,monospace;letter-spacing:.06em}
+.pg-h{margin:0 0 8px;font-family:"Inter Tight","Smiley Sans","Microsoft YaHei",sans-serif;font-weight:600;font-size:clamp(18px,1.55vw,25px);letter-spacing:-.02em;line-height:1.25}
+.pg-p{margin:0 0 10px;font-size:14px;line-height:1.66;color:#34322e}
+.pg-ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.pg-ul li{font-size:13px;line-height:1.58;color:#46433d;padding-left:15px;position:relative}
+.pg-ul li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--ink);opacity:.55}
+.pg-code{margin:10px 0 0;padding:11px 14px;border-radius:10px;background:#151412;color:#e9e3d7;font:11.5px/1.65 Consolas,"Courier New",monospace;overflow:auto;white-space:pre}
+.p-pnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.p-pnav>button{all:unset;cursor:pointer;font:500 14px "Inter","Microsoft YaHei",sans-serif;color:var(--ink);padding:8px 16px;border-radius:999px;border:1px solid rgba(20,20,20,.24);transition:.25s}
+.p-pnav>button:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.pg-dots{display:flex;gap:5px;align-items:center}
+.pg-dots button{all:unset;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:600 12px Consolas,monospace;color:var(--mute);cursor:pointer;border:1px solid transparent;transition:.25s}
+.pg-dots button:hover{border-color:var(--line);color:var(--ink)}
+.pg-dots button.on{background:var(--ink);color:var(--paper)}
+.panel{max-height:90vh;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+@media (max-width:760px){
+  .p-page{max-height:22vh;min-height:0;margin-top:10px}
+  .pg-h{font-size:16px}
+  .pg-p{font-size:12.5px;margin-bottom:7px}
+  .pg-ul li{font-size:12px;line-height:1.5}
+  .p-pnav{margin-top:10px;padding-top:10px}
+  .p-pnav>button{padding:6px 11px;font-size:11.5px}
+  .panel{max-height:56vh;padding-right:2px}
+  .p-actions{margin-top:12px}
+}
+
+/* ===== full code viewer + annotated excerpt ===== */
+.p-page{max-height:48vh}
+.pg-notes{display:flex;flex-direction:column;gap:5px;margin:6px 0 8px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.62)}
+.pg-notes div{font-size:12.5px;line-height:1.55;color:#3c3934;display:flex;gap:8px}
+.pg-notes b{flex:none;color:#b25a16;font-weight:700;min-width:1.1em}
+.pg-code-label{font:600 10.5px Consolas,"Courier New",monospace;letter-spacing:.05em;color:var(--mute);margin:8px 0 5px}
+.pg-code .cl{display:block;white-space:pre;line-height:1.72}
+.pg-code .cl i{display:inline-block;width:3.2em;text-align:right;margin-right:1em;color:#6f6a61;font-style:normal;user-select:none;opacity:.55}
+.pg-code .cl.hl{background:rgba(255,179,92,.14);box-shadow:inset 2px 0 0 #ffb35c}
+.pg-code .cl .mk{color:#ffb35c;font-weight:700;margin-right:.45em}
+.pg-code.full{max-height:42vh;overflow:auto;font-size:11.5px;line-height:1.65}
+.pg-code.excerpt{max-height:27vh;overflow:auto}
+@media (max-width:760px){
+  .p-page{max-height:25vh}
+  .pg-code.full{max-height:22vh}
+  .pg-code.excerpt{max-height:16vh}
+  .pg-notes{padding:7px 9px;gap:3px}
+  .pg-notes div{font-size:11.5px}
+}
+
+
+/* ===== 放大 focus 内的讲解字体内容 ===== */
+.p-meta{font-size:12.5px}
+.p-title{font-size:clamp(32px,4.2vw,62px)}
+.p-author{font-size:17px}
+.p-info{font-size:14.5px;gap:10px 24px}
+.pg-top{font-size:12.5px}
+.pg-h{font-size:clamp(24px,2.1vw,32px);line-height:1.22;margin-bottom:10px}
+.pg-p{font-size:17px;line-height:1.72;margin-bottom:12px}
+.pg-ul{gap:8px}
+.pg-ul li{font-size:15.5px;line-height:1.64;padding-left:16px}
+.pg-notes{padding:12px 15px;gap:6px}
+.pg-notes div{font-size:14.5px;line-height:1.6}
+.pg-code-label{font-size:12px;margin:10px 0 6px}
+.pg-code{font-size:13px;line-height:1.7}
+.pg-code.full{font-size:13px}
+.pg-code.excerpt{font-size:13px;max-height:29vh}
+.p-page{max-height:54vh}
+.p-pnav>button{font-size:14.5px}
+@media (max-width:760px){
+  .pg-h{font-size:20px}
+  .pg-p{font-size:14.5px}
+  .pg-ul li{font-size:13.5px}
+  .pg-notes div{font-size:13px}
+  .pg-code.excerpt{font-size:11.8px;max-height:18vh}
+  .p-page{max-height:30vh}
+}
+</style>
+</head>
+<body>
+<div class="hero-screen" id="heroScreen">
+<div id="stage" aria-label="脚本轨道"></div>
+
+<div class="ui">
+  <div class="counter">12 个脚本 · 1,930 行代码</div>
+  <a class="brand" id="brand" href="#" aria-label="GamePulse 数据采集与清洗"><span class="wm-top">GamePulse</span><span class="wm-sub">数据采集与清洗</span></a>
+
+  <div class="search-wrap" id="searchWrap">
+    <div class="search">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.6"/><path d="M13.2 13.2 17 17"/></svg>
+      <input id="searchInput" type="text" placeholder="搜索脚本 / 平台 / 功能" autocomplete="off" spellcheck="false" aria-label="搜索脚本">
+      <kbd>/</kbd>
+    </div>
+    <div class="results" id="results" role="listbox"></div>
+  </div>
+
+  <div class="shelf-wrap" id="shelfWrap">
+    <button class="shelf-btn" id="shelfBtn" aria-haspopup="true">我的收藏 <span class="count" id="shelfCount">0</span></button>
+    <div class="shelf-drop" id="shelfDrop"></div>
+  </div>
+</div>
+
+<div class="copy" id="copy">
+  <h1 class="headline" aria-label="公共引擎，四平台采集脚本全在这里。">
+    <span class="line"><span>公共引擎，四平台</span></span>
+    <span class="line"><span>采集脚本 <span class="mini" id="miniBook" title="打乱脚本"><span class="mini3d" id="mini3d"><span class="mf front" id="miniFront"></span><span class="mf back" id="miniBack"></span></span></span> 全在这里。</span></span>
+  </h1>
+  <p class="subline">GamePulse 数据采集与清洗 · 公共引擎与四平台爬取脚本</p>
+  <button class="cta" id="cta"><span id="ctaLabel">查看全部脚本</span><span class="arr">→</span></button>
+  <div class="chips" id="chips">
+    <button class="chip" data-cat="公共引擎">公共引擎 <b>6</b></button>
+    <button class="chip" data-cat="Steam">Steam <b>3</b></button>
+    <button class="chip" data-cat="GOG">GOG <b>1</b></button>
+    <button class="chip" data-cat="WeGame">WeGame <b>1</b></button>
+    <button class="chip" data-cat="Epic">Epic <b>1</b></button>
+  </div>
+</div>
+
+<div class="corner bl">拖动甩出 · 滚轮旋转 · 点击打开脚本</div>
+<div class="corner br">
+  <div class="switch" role="tablist" aria-label="Layout">
+    <button data-mode="orbit" class="on">轨道</button>
+    <button data-mode="grid">网格</button>
+  </div>
+</div>
+
+<button class="focus-close" id="focusClose" aria-label="Close">×</button>
+<div class="focus-nav" id="focusNav">
+  <button id="fPrev" aria-label="Previous book">←</button>
+  <button id="fNext" aria-label="Next book">→</button>
+</div>
+<div class="panel" id="panel"></div>
+
+<div class="tooltip" id="tooltip"></div>
+<div class="toast" id="toast"></div>
+</div><!-- /hero-screen -->
+
+<script type="application/json" id="scriptSources">{"公共引擎.py": "# -*- coding: utf-8 -*-\n\"\"\"\n公共采集引擎 —— 四个平台采集脚本共用的基础工具\n\n反爬四件套（对应项目三要求 #6，答辩讲这四处）：\n  ① 请求头伪装：UA 池随机挑选 + 标准 Accept/Language\n  ② 访问延时：每次请求前随机 1~3 秒抖动\n  ③ Cookie 会话：requests.Session 同一会话保持\n  ④ 重试限速：失败重试 3 次，间隔逐次递增\n\n原始数据规范（对应项目三要求 #7）：\n  - 每个源采完立即写 02_数据/原始数据/<源>_原始.csv（未清洗原始值）\n  - 采集记录.jsonl 每次追加一行：URL、状态码、字节数、行数、时间（血缘追溯）\n\n运行每个采集脚本时会自动创建目录，无需手动建。\n\"\"\"\nimport csv\nimport json\nimport os\nimport random\nimport time\nfrom datetime import datetime\n\nimport requests\n\n# 项目根目录 = 本文件所在目录（01_采集器）的上一级\nBASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\nRAW_DIR = os.path.join(BASE_DIR, \"02_数据\", \"原始数据\")\n\n# 反爬 ①：UA 池 —— 每次请求随机挑一个\nUA_POOL = [\n    \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0\",\n]\n\n# 重试退避（秒）：国际链路 SSL 抖动常持续数十秒，短重试全撞在窗口里必失败\n# 实测：2/4/6 秒退避下失败率 46% → 改用长退避 5/15/30/60 秒\nRETRY_BACKOFF = [5, 15, 30, 60, 120]\n\n\nclass Fetcher:\n    \"\"\"带反爬四件套的请求器\"\"\"\n\n    def __init__(self, min_delay=1.0, max_delay=3.0, retries=5, timeout=(10, 45)):\n        self.session = requests.Session()          # 反爬 ③：同一会话保持 Cookie\n        self.min_delay = min_delay\n        self.max_delay = max_delay\n        self.retries = retries\n        self.timeout = timeout                     # 支持 (连接超时, 读取超时) 元组\n\n    def request(self, method, url, extra_headers=None, **kwargs):\n        \"\"\"发请求：随机延时 + UA 随机 + 失败重试\"\"\"\n        time.sleep(random.uniform(self.min_delay, self.max_delay))   # 反爬 ②：访问延时\n        headers = {\n            \"User-Agent\": random.choice(UA_POOL),                    # 反爬 ①：UA 随机\n            \"Accept\": \"application/json, text/plain, */*\",\n            \"Accept-Language\": \"zh-CN,zh;q=0.9,en;q=0.8\",\n        }\n        if extra_headers:\n            headers.update(extra_headers)\n        kwargs.setdefault(\"timeout\", self.timeout)                   # 调用处可单独覆盖超时\n        last_err = None\n        for attempt in range(1, self.retries + 1):                   # 反爬 ④：重试\n            try:\n                resp = self.session.request(method, url, headers=headers, **kwargs)\n                if resp.status_code == 200:\n                    return resp\n                last_err = RuntimeError(f\"HTTP {resp.status_code}\")\n            except requests.RequestException as e:\n                last_err = e\n            if attempt < self.retries:                               # 最后一次失败不再等待\n                time.sleep(RETRY_BACKOFF[min(attempt - 1, len(RETRY_BACKOFF) - 1)])\n        raise RuntimeError(f\"请求失败（已重试 {self.retries} 次）：{url}\") from last_err\n\n\ndef now_str():\n    \"\"\"当前时间字符串\"\"\"\n    return datetime.now().strftime(\"%Y-%m-%d %H:%M:%S\")\n\n\ndef save_csv(rows, fields, source):\n    \"\"\"原始数据落盘：追加写 02_数据/原始数据/<源>_原始.csv\n\n    UTF-8-SIG 编码，Excel 双击打开不乱码。\n    \"\"\"\n    os.makedirs(RAW_DIR, exist_ok=True)\n    path = os.path.join(RAW_DIR, f\"{source}_原始.csv\")\n    file_exists = os.path.exists(path) and os.path.getsize(path) > 0\n    with open(path, \"a\", newline=\"\", encoding=\"utf-8-sig\") as f:\n        writer = csv.DictWriter(f, fieldnames=fields)\n        if not file_exists:\n            writer.writeheader()\n        writer.writerows(rows)\n    return path, len(rows)\n\n\ndef append_manifest(source, url, status, byte_len, row_count, note=\"\"):\n    \"\"\"采集记录：追加一行 JSON 到 02_数据/原始数据/采集记录.jsonl（血缘追溯）\"\"\"\n    os.makedirs(RAW_DIR, exist_ok=True)\n    rec = {\n        \"time\": now_str(),\n        \"source\": source,\n        \"url\": url,\n        \"status\": status,\n        \"bytes\": byte_len,\n        \"rows\": row_count,\n        \"note\": note,\n    }\n    with open(os.path.join(RAW_DIR, \"采集记录.jsonl\"), \"a\", encoding=\"utf-8\") as f:\n        f.write(json.dumps(rec, ensure_ascii=False) + \"\\n\")\n", "健康检查.py": "# -*- coding: utf-8 -*-\n\"\"\"数据健康检查 —— 输出四源状态 / 今日采集格 / 最近失败（JSON 一行）\n\n部署位置：服务器 /opt/game-platform/03_分析工具/健康检查.py\n由数据维护台通过 ssh 调用，结果解析后渲染到界面。\n\"\"\"\nimport csv\nimport json\nimport os\nfrom datetime import datetime\n\n# 本文件在 03_分析工具/ 下，上一级即项目根\nBASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\nRAW = os.path.join(BASE, \"02_数据\", \"原始数据\")\nSOURCES = {\"steam\": \"steam_原始.csv\", \"gog\": \"gog_原始.csv\",\n           \"wegame\": \"wegame_原始.csv\", \"epic\": \"epic_原始.csv\"}\ntoday = datetime.now().strftime(\"%Y-%m-%d\")\n\nout = {\"now\": datetime.now().strftime(\"%Y-%m-%d %H:%M:%S\"),\n       \"sources\": {}, \"today_hours\": [], \"failures\": []}\n\nfor key, fname in SOURCES.items():\n    path = os.path.join(RAW, fname)\n    info = {\"rows\": 0, \"last\": \"\", \"today_rounds\": 0}\n    if os.path.exists(path):\n        hours = set()\n        with open(path, encoding=\"utf-8-sig\") as f:\n            for r in csv.DictReader(f):\n                info[\"rows\"] += 1\n                ct = r.get(\"collect_time\", \"\")\n                if ct:\n                    if ct > info[\"last\"]:\n                        info[\"last\"] = ct\n                    if ct.startswith(today):\n                        hours.add(ct[11:13])\n        info[\"today_rounds\"] = len(hours)\n    out[\"sources\"][key] = info\n\n# Steam 今日 24 小时采集格（有数据的小时）\np = os.path.join(RAW, \"steam_原始.csv\")\nhs = set()\nif os.path.exists(p):\n    with open(p, encoding=\"utf-8-sig\") as f:\n        for r in csv.DictReader(f):\n            ct = r.get(\"collect_time\", \"\")\n            if ct.startswith(today):\n                hs.add(int(ct[11:13]))\nout[\"today_hours\"] = sorted(hs)\n\n# 最近失败记录（采集记录里 status != 200）\nrec = os.path.join(RAW, \"采集记录.jsonl\")\nif os.path.exists(rec):\n    fails = []\n    with open(rec, encoding=\"utf-8\") as f:\n        for line in f:\n            try:\n                r = json.loads(line)\n            except Exception:\n                continue\n            st = r.get(\"status\")\n            if st is not None and st != 200:\n                fails.append({\"time\": r.get(\"time\", \"\"), \"source\": r.get(\"source\", \"\"),\n                              \"status\": st, \"note\": r.get(\"note\", \"\")})\n    out[\"failures\"] = fails[-3:]\n\nprint(json.dumps(out, ensure_ascii=False))\n", "帧时间轴.py": "# -*- coding: utf-8 -*-\n\"\"\"采集帧时间轴 —— 用真实落盘数据判定每天每小时是否采到（JSON 一行）\n\n判定来源（都是真实落盘，不是日志推断）：\n  ① 逐小时快照目录：/opt/steam_warehouse/data/ods/store_items/dt=*/hour=*\n     （目录存在 = 该小时真实采到了；缺失 = 丢帧）\n  ② 采集课 CSV：/opt/game-platform/02_数据/原始数据/steam_原始.csv 的 collect_time\n\n输出：{\"2026-12-08\": [11, 13, 16, ...], ...}\n\"\"\"\nimport csv\nimport glob\nimport json\nimport os\n\ndays = {}\n\n# ① 逐小时快照帧目录（真实采集落盘）\nfor d in glob.glob(\"/opt/steam_warehouse/data/ods/store_items/dt=*/hour=*\"):\n    try:\n        dt = d.split(\"dt=\")[1].split(\"/\")[0]\n        h = int(d.split(\"hour=\")[1])\n        days.setdefault(dt, set()).add(h)\n    except Exception:\n        pass\n\n# ② 采集课 CSV 的 collect_time（真实采集时间戳）\np = \"/opt/game-platform/02_数据/原始数据/steam_原始.csv\"\nif os.path.exists(p):\n    with open(p, encoding=\"utf-8-sig\") as f:\n        for r in csv.DictReader(f):\n            ct = r.get(\"collect_time\", \"\")\n            if ct:\n                try:\n                    days.setdefault(ct[:10], set()).add(int(ct[11:13]))\n                except ValueError:\n                    pass\n\nprint(json.dumps({d: sorted(hs) for d, hs in sorted(days.items())}, ensure_ascii=False))\n", "整理历史快照.py": "# -*- coding: utf-8 -*-\n\"\"\"把逐小时采集的 hourly JSON 快照整理成\"逐小时长表 CSV\"（appid × 小时）\n\n用途：\n  1. 为\"折扣节奏\"分析提供完整时间轴（每行 = 某小时某游戏的价格状态）\n  2. 缺失帧显式可见：某 (dt, hour) 没有行 = 该帧采集丢失\n  3. 清洗阶段在 pandas 里 reindex 补全时间轴 + ffill 结转（标注 filled 列），\n     属于\"数据完整性弥补\"，在清洗 notebook 里完成（对应四类清洗之外的扩展处理）\n\n运行（在服务器上跑，读逐小时快照目录）：\n  python3 整理历史快照.py\n输出：\n  /opt/steam_warehouse/export/steam_历史快照.csv\n\"\"\"\nimport csv\nimport glob\nimport json\nimport os\nfrom collections import Counter\n\nBASE = \"/opt/steam_warehouse/data\"\nOUT_DIR = \"/opt/steam_warehouse/export\"\nOUT = os.path.join(OUT_DIR, \"steam_历史快照.csv\")\n\n\ndef main():\n    files = sorted(glob.glob(os.path.join(BASE, \"ods/store_items/dt=*/hour=*/raw.json\")))\n    print(f\"发现 {len(files)} 个快照文件\")\n    rows = []\n    for f in files:\n        dt = f.split(\"dt=\")[1][:10]\n        hour = f.split(\"hour=\")[1][:2]\n        try:\n            with open(f, encoding=\"utf-8\") as fh:\n                d = json.load(fh)\n        except Exception as e:\n            print(f\"  跳过（解析失败 {type(e).__name__}）: {f}\")\n            continue\n        for it in d.get(\"response\", {}).get(\"store_items\", []):\n            po = (it.get(\"purchase_options\") or [{}])[0]\n            rows.append({\n                \"dt\": dt,\n                \"hour\": hour,\n                \"appid\": it.get(\"appid\") or it.get(\"id\"),\n                \"name\": it.get(\"name\", \"\"),\n                \"is_free\": it.get(\"is_free\"),\n                \"price_final_cents\": po.get(\"final_price_in_cents\", \"\"),\n                \"price_original_cents\": po.get(\"original_price_in_cents\", \"\"),\n                \"discount_pct\": po.get(\"discount_pct\", 0),\n                \"success\": it.get(\"success\"),\n            })\n\n    if not rows:\n        print(\"没有可用的快照数据（检查 /opt/steam_warehouse/data/ods/store_items/）\")\n        return\n    os.makedirs(OUT_DIR, exist_ok=True)\n    with open(OUT, \"w\", newline=\"\", encoding=\"utf-8-sig\") as fh:\n        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))\n        w.writeheader()\n        w.writerows(rows)\n\n    # 帧统计（用于缺失评估）\n    frames = Counter((r[\"dt\"], r[\"hour\"]) for r in rows)\n    print(f\"输出 {len(rows)} 行 → {OUT}\")\n    print(f\"有效帧数 {len(frames)}（不同 dt+hour 组合）\")\n    by_day = Counter(dt for dt, _ in frames)\n    for day in sorted(by_day):\n        print(f\"  {day}: {by_day[day]} 帧\")\n\n\nif __name__ == \"__main__\":\n    main()\n", "更新弥补数据.py": "# -*- coding: utf-8 -*-\n\"\"\"更新弥补数据 —— 一条命令完成「同步 → 整理 → 弥补 → 交付」\n\n对应团队链路中\"甲的不定时维护\"动作：\n  ① 同步四源原始 CSV（服务器 → 本地 06_交付/四源原始数据/）\n  ② 服务器端整理 hourly JSON → steam_历史快照.csv（逐小时长表）\n  ③ 拉回本地 → 前向结转（filled 标记）→ 06_交付/弥补时序表/steam_逐小时_结转.csv\n  ④ 整个交付包上传服务器 /opt/game-platform/03_交付/（乙从这里拿）\n\n重要：弥补是「全量重算覆盖」，不是往旧表 append——\n      每次都用原始数据重新构建时间轴并结转，结果幂等，不会滚动污染。\n      换句话说：爬取的新数据先并入原始层，弥补层从原始层整体重算。\n\n运行（项目根目录）：\n  python 更新弥补数据.py        （或双击 更新弥补数据.bat）\n\"\"\"\nimport csv\nimport subprocess\nimport sys\nfrom datetime import datetime\nfrom pathlib import Path\n\nimport pandas as pd\n\nSERVER = \"ubuntu@124.223.116.74\"\nBASE = Path(__file__).resolve().parent\nDELIVERY = BASE / \"06_交付\"\nDELIVERY_RAW = DELIVERY / \"四源原始数据\"\nDELIVERY_FILLED = DELIVERY / \"弥补时序表\"\nLOCAL_RAW = BASE / \"02_数据\" / \"原始数据\"\nLOCAL_CLEAN = BASE / \"02_数据\" / \"清洗后数据\"\n\nFILES = [\"steam_原始.csv\", \"gog_原始.csv\", \"wegame_原始.csv\", \"epic_原始.csv\", \"采集记录.jsonl\"]\n# 扩源文件（可选：采集失败/尚未跑过的源不存在，同步时静默跳过）\nEXT_FILES = [\n    \"steam_多区价格_原始.csv\", \"steam_评论摘要_原始.csv\", \"steam_更新动态_原始.csv\",\n    \"steam_语言兼容_原始.csv\", \"steam_促销日历_原始.csv\", \"wegame_week_most_follower_原始.csv\",\n    \"steam_新品榜_原始.json\",\n]\nREMOTE_RAW = \"/opt/game-platform/02_数据/原始数据/\"\nREMOTE_DELIVERY = \"/opt/game-platform/03_交付/\"\n\n\ndef run(cmd):\n    \"\"\"执行 ssh/scp 命令，失败即退出\"\"\"\n    print(\"  $\", \" \".join(str(c) for c in cmd))\n    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True,\n                       encoding=\"utf-8\", errors=\"replace\", timeout=180)\n    if r.returncode != 0:\n        print((r.stdout or \"\")[-800:])\n        print((r.stderr or \"\")[-800:])\n        sys.exit(f\"命令失败: {cmd[0]}\")\n    return r\n\n\ndef try_scp(remote_name, dest):\n    \"\"\"可选文件同步：服务器没有就跳过（不中断主流程）\"\"\"\n    r = subprocess.run([\"scp\", \"-q\", f\"{SERVER}:{REMOTE_RAW}{remote_name}\", str(dest)],\n                       capture_output=True, text=True, encoding=\"utf-8\",\n                       errors=\"replace\", timeout=120)\n    return r.returncode == 0\n\n\ndef scan_sources():\n    \"\"\"交付前检查：四源原始数据 + 扩源文件（含缺失显示）：行数/最新时间/覆盖天数\"\"\"\n    info = {}\n    for f in FILES + EXT_FILES:\n        if f.endswith(\".jsonl\") or f.endswith(\".json\"):\n            continue\n        p = DELIVERY_RAW / f\n        rows, last, days = 0, \"\", set()\n        if p.exists():\n            with open(p, encoding=\"utf-8-sig\") as fh:\n                for r in csv.DictReader(fh):\n                    rows += 1\n                    ct = r.get(\"collect_time\", \"\")\n                    if ct:\n                        if ct > last:\n                            last = ct\n                        days.add(ct[:10])\n        info[f.replace(\"_原始.csv\", \"\")] = {\"rows\": rows, \"last\": last, \"days\": len(days)}\n    return info\n\n\ndef build_quality_report(stats, sources) -> str:\n    \"\"\"《数据质量检查》——交付前必须产出的丢失检查结论（随交付包上传）\"\"\"\n    now = datetime.now().strftime(\"%Y-%m-%d %H:%M:%S\")\n    lines = [\n        \"# 交付数据质量检查\", \"\",\n        f\"- 检查时间：{now}\",\n        f\"- 数据截至：{stats['last_ts']}\", \"\",\n        \"## 覆盖检查（四源原始数据 + 扩源文件）\", \"\",\n        \"| 源 | 行数 | 最新采集时间 | 覆盖天数 |\",\n        \"|---|---|---|---|\",\n    ]\n    for k, v in sources.items():\n        lines.append(f\"| {k} | {v['rows']:,} | {v['last'] or '-'} | {v['days']} |\")\n    lines += [\n        \"\", \"## Steam 时序完整度\", \"\",\n        f\"- 原始帧：{stats['raw_frames']} 帧 / 时间轴 {stats['hours']} 小时\"\n        f\"（完整度 {stats['raw_frames'] / stats['hours']:.0%}）\",\n        f\"- 缺失格：{stats['missing']} / {stats['cells']}（{stats['missing'] / stats['cells']:.1%}）\",\n        f\"- 结转弥补：{stats['filled']} 格（filled=1，推断值）\",\n        f\"- 结转后仍缺：{stats['remaining']} 格（无前值，进榜前/掉榜后）\", \"\",\n        \"## 结论\", \"\",\n        \"- 本交付包已执行：**四源数据丢失检查 ✅ / Steam 时间轴弥补 ✅**\",\n        \"- 原始数据未清洗（供清洗融合）；弥补表带 filled 标记；估算值单独文件带 is_estimate 标记\",\n        \"- 进交付目录前必须经过本检查——原始采集数据不直接交付\",\n    ]\n    return \"\\n\".join(lines)\n\n\ndef fill_missing(hist_csv: Path, out_csv: Path) -> dict:\n    \"\"\"弥补核心：时间轴重建 + 前向结转 + filled 标记（全量重算）\"\"\"\n    df = pd.read_csv(hist_csv, dtype={\"hour\": str})\n    if df.empty or df[\"dt\"].isna().all():\n        raise ValueError(\"历史快照为空，无法统计/结转\")\n    df[\"ts\"] = pd.to_datetime(df[\"dt\"] + \" \" + df[\"hour\"] + \":00\")\n    full_idx = pd.date_range(df[\"ts\"].min(), df[\"ts\"].max(), freq=\"h\")\n\n    price = df.pivot_table(index=\"ts\", columns=\"appid\", values=\"price_final_cents\",\n                           aggfunc=\"first\").reindex(full_idx)\n    total = price.shape[0] * price.shape[1]\n    missing = int(price.isna().sum().sum())\n    filled = price.ffill()\n    was_filled = price.isna() & filled.notna()\n\n    long = pd.concat(\n        [filled.stack().rename(\"price_final_cents\"), was_filled.stack().rename(\"filled\")],\n        axis=1,\n    ).reset_index()\n    long.columns = [\"ts\", \"appid\", \"price_final_cents\", \"filled\"]\n    long[\"filled\"] = long[\"filled\"].astype(int)\n    long.to_csv(out_csv, index=False, encoding=\"utf-8-sig\")\n    return {\n        \"raw_frames\": df[[\"dt\", \"hour\"]].drop_duplicates().shape[0],\n        \"hours\": len(full_idx),\n        \"games\": price.shape[1],\n        \"cells\": total,\n        \"missing\": missing,\n        \"filled\": int(was_filled.sum().sum()),\n        \"remaining\": int(filled.isna().sum().sum()),   # 结转后仍缺（无前值）\n        \"rows\": len(long),\n        \"last_ts\": str(long[\"ts\"].max()) if len(long) else \"-\",\n    }\n\n\ndef main():\n    for d in (DELIVERY_RAW, DELIVERY_FILLED, LOCAL_RAW, LOCAL_CLEAN):\n        d.mkdir(parents=True, exist_ok=True)\n\n    # ① 同步四源原始数据（服务器 → 本地交付包 + 本地原始目录）\n    print(\"[1/4] 同步四源原始数据 ...\")\n    for f in FILES:\n        run([\"scp\", \"-q\", f\"{SERVER}:{REMOTE_RAW}{f}\", str(DELIVERY_RAW / f)])\n        run([\"scp\", \"-q\", f\"{SERVER}:{REMOTE_RAW}{f}\", str(LOCAL_RAW / f)])\n    ext_ok = 0\n    for f in EXT_FILES:                      # 扩源可选文件\n        if try_scp(f, DELIVERY_RAW / f):\n            try_scp(f, LOCAL_RAW / f)\n            ext_ok += 1\n    print(f\"  {len(FILES)} 个主文件 + {ext_ok}/{len(EXT_FILES)} 个扩源文件已同步\")\n\n    # ② 服务器整理逐小时长表\n    print(\"[2/4] 服务器整理逐小时快照 ...\")\n    run([\"ssh\", SERVER, \"python3 /opt/game-platform/03_分析工具/整理历史快照.py\"])\n\n    # ③ 拉回 + 本地结转（全量重算）\n    print(\"[3/4] 本地缺失帧结转（全量重算）...\")\n    hist = LOCAL_CLEAN / \"steam_历史快照.csv\"\n    run([\"scp\", \"-q\", f\"{SERVER}:/opt/steam_warehouse/export/steam_历史快照.csv\", str(hist)])\n    out = DELIVERY_FILLED / \"steam_逐小时_结转.csv\"\n    stats = fill_missing(hist, out)\n\n    # ④ 交付前丢失检查 + 质量报告 + 上传\n    print(\"[4/4] 交付前丢失检查 + 上传交付包 ...\")\n    sources = scan_sources()\n    qr = DELIVERY / \"数据质量检查.md\"\n    qr.write_text(build_quality_report(stats, sources), encoding=\"utf-8\")\n    print(\"  四源丢失检查完成，质量报告已生成\")\n    run([\"scp\", \"-r\", str(DELIVERY_RAW), f\"{SERVER}:{REMOTE_DELIVERY}\"])\n    run([\"scp\", \"-r\", str(DELIVERY_FILLED), f\"{SERVER}:{REMOTE_DELIVERY}\"])\n    run([\"scp\", \"-q\", str(DELIVERY / \"交付说明.md\"), f\"{SERVER}:{REMOTE_DELIVERY}\"])\n    run([\"scp\", \"-q\", str(qr), f\"{SERVER}:{REMOTE_DELIVERY}\"])\n    est = DELIVERY / \"销量估算.csv\"          # 估算层（is_estimate=1），单独文件\n    if est.exists():\n        run([\"scp\", \"-q\", str(est), f\"{SERVER}:{REMOTE_DELIVERY}\"])\n\n    print()\n    print(\"=\" * 46)\n    print(\"交付摘要\")\n    print(\"=\" * 46)\n    print(f\"数据截至:       {stats['last_ts']}\")\n    print(\"四源覆盖:\")\n    for k, v in sources.items():\n        print(f\"  {k:8s} {v['rows']:>6,} 行 | 最新 {v['last'] or '-':19s} | {v['days']} 天\")\n    print(f\"原始快照帧:     {stats['raw_frames']} 帧 → 时间轴 {stats['hours']} 小时 × {stats['games']} 款\")\n    print(f\"缺失格:         {stats['missing']} / {stats['cells']}（{stats['missing'] / stats['cells']:.1%}）\")\n    print(f\"结转弥补:       {stats['filled']} 格\")\n    print(f\"弥补表行数:     {stats['rows']} 行（filled=0 真实 / filled=1 结转）\")\n    print(f\"本地交付位置:   {DELIVERY}\")\n    print(f\"服务器交付位置: {REMOTE_DELIVERY}\")\n\n\nif __name__ == \"__main__\":\n    main()\n", "数据维护台.py": "# -*- coding: utf-8 -*-\n\"\"\"GamePulse 数据维护台（站长控制台）—— 可视化一键更新数据\n\n站长视角的核心问题，一屏回答：\n  · 数据管道健康吗？   → 四源健康卡（最新时间/今日轮次/行数/状态灯）\n  · 今天丢帧了吗？     → 今日 24 小时采集格（绿=采到、灰=缺）+ 最近失败记录\n  · 上次维护何时？     → 上次更新 + 多久前（持久化记录）\n  · 现在要更新吗？     → 服务器最新采集 vs 上次维护，自动提示\n  · 更新后交付给谁？   → 一键更新：同步→整理→检查丢失率→结转→推送 03_交付/\n\n操作：双击桌面「GamePulse数据维护台」或 数据维护台.bat\n\"\"\"\nimport json\nimport os\nimport queue\nimport subprocess\nimport sys\nimport threading\nfrom datetime import datetime\nfrom pathlib import Path\n\nimport pandas as pd\nimport tkinter as tk\nfrom tkinter import ttk\n\n# ---------- 路径与常量 ----------\nSERVER = \"ubuntu@124.223.116.74\"\nBASE = Path(__file__).resolve().parent\nDELIVERY = BASE / \"06_交付\"\nDELIVERY_RAW = DELIVERY / \"四源原始数据\"\nDELIVERY_FILLED = DELIVERY / \"弥补时序表\"\nRECORD_FILE = DELIVERY / \"更新记录.json\"\nLOG_DIR = DELIVERY / \"日志\"          # 按天分文件：日志/2026-12-14.log\nLOCAL_RAW = BASE / \"02_数据\" / \"原始数据\"\nLOCAL_CLEAN = BASE / \"02_数据\" / \"清洗后数据\"\nFILES = [\"steam_原始.csv\", \"gog_原始.csv\", \"wegame_原始.csv\", \"epic_原始.csv\", \"采集记录.jsonl\"]\nEXT_FILES = [   # 扩源可选文件：服务器没有就跳过\n    \"steam_多区价格_原始.csv\", \"steam_评论摘要_原始.csv\", \"steam_更新动态_原始.csv\",\n    \"steam_语言兼容_原始.csv\", \"steam_促销日历_原始.csv\", \"wegame_week_most_follower_原始.csv\",\n    \"steam_新品榜_原始.json\",\n]\nREMOTE_RAW = \"/opt/game-platform/02_数据/原始数据/\"\nREMOTE_DELIVERY = \"/opt/game-platform/03_交付/\"\nHEALTH_SCRIPT = \"/opt/game-platform/03_分析工具/健康检查.py\"\nSOURCE_NAMES = {\"steam\": \"Steam\", \"gog\": \"GOG\", \"wegame\": \"WeGame\", \"epic\": \"Epic\"}\n\n# ---------- 视觉 ----------\nC_BG = \"#1b2130\"\nC_PANEL = \"#252d3d\"\nC_TEXT = \"#e9eef7\"\nC_DIM = \"#93a1b8\"\nC_ACCENT = \"#4f8ef7\"\nC_OK = \"#34d399\"\nC_WARN = \"#fbbf24\"\nC_ERR = \"#f87171\"\nFONT = (\"Microsoft YaHei UI\", 10)\n\n\ndef cmd_run(args):\n    \"\"\"执行 ssh/scp（带超时），失败抛异常\"\"\"\n    r = subprocess.run([str(a) for a in args], capture_output=True, text=True,\n                       encoding=\"utf-8\", errors=\"replace\", timeout=120)\n    if r.returncode != 0:\n        raise RuntimeError((r.stderr or r.stdout or \"命令失败\")[-300:])\n    return r.stdout\n\n\ndef human_ago(ts_str: str) -> str:\n    \"\"\"把时间字符串转成'多久前'\"\"\"\n    try:\n        dt = datetime.strptime(ts_str, \"%Y-%m-%d %H:%M:%S\")\n        m = int((datetime.now() - dt).total_seconds() // 60)\n        if m < 1:\n            return \"刚刚\"\n        if m < 60:\n            return f\"{m} 分钟前\"\n        h = m // 60\n        if h < 24:\n            return f\"{h} 小时 {m % 60} 分钟前\"\n        return f\"{h // 24} 天前\"\n    except Exception:\n        return ts_str\n\n\ndef _build_matrices(hist_csv: Path):\n    \"\"\"构建时间轴与价格矩阵（供统计与结转共用）\"\"\"\n    df = pd.read_csv(hist_csv, dtype={\"hour\": str})\n    if df.empty or df[\"dt\"].isna().all():\n        raise ValueError(\"历史快照为空，无法统计/结转\")\n    df[\"ts\"] = pd.to_datetime(df[\"dt\"] + \" \" + df[\"hour\"] + \":00\")\n    full_idx = pd.date_range(df[\"ts\"].min(), df[\"ts\"].max(), freq=\"h\")\n    price = df.pivot_table(index=\"ts\", columns=\"appid\", values=\"price_final_cents\",\n                           aggfunc=\"first\").reindex(full_idx)\n    filled = price.ffill()\n    was_filled = price.isna() & filled.notna()\n    return df, full_idx, price, filled, was_filled\n\n\ndef _stats_from(df, full_idx, price, filled, was_filled) -> dict:\n    return {\n        \"raw_frames\": df[[\"dt\", \"hour\"]].drop_duplicates().shape[0],\n        \"hours\": len(full_idx),\n        \"games\": price.shape[1],\n        \"cells\": price.shape[0] * price.shape[1],\n        \"missing\": int(price.isna().sum().sum()),\n        \"filled\": int(was_filled.sum().sum()),\n        \"remaining\": int(filled.isna().sum().sum()),\n        \"rows\": int(filled.stack().notna().sum()),\n        \"last_ts\": str(full_idx.max()) if len(full_idx) else \"-\",\n    }\n\n\ndef compute_stats(hist_csv: Path) -> dict:\n    \"\"\"只统计不落盘（检查状态时刷新数据状态卡用）\"\"\"\n    return _stats_from(*_build_matrices(hist_csv))\n\n\ndef fill_missing(hist_csv: Path, out_csv: Path) -> dict:\n    \"\"\"缺失检查 + 时间轴结转（全量重算，幂等；写文件）\"\"\"\n    df, full_idx, price, filled, was_filled = _build_matrices(hist_csv)\n    stats = _stats_from(df, full_idx, price, filled, was_filled)\n    long = pd.concat(\n        [filled.stack().rename(\"price_final_cents\"), was_filled.stack().rename(\"filled\")],\n        axis=1,\n    ).reset_index()\n    long.columns = [\"ts\", \"appid\", \"price_final_cents\", \"filled\"]\n    long[\"filled\"] = long[\"filled\"].astype(int)\n    long.to_csv(out_csv, index=False, encoding=\"utf-8-sig\")\n    return stats\n\n\nclass App:\n    def __init__(self, root):\n        self.root = root\n        root.title(\"GamePulse 数据维护台 · 站长控制台\")\n        root.geometry(\"800x820\")\n        root.configure(bg=C_BG)\n        root.resizable(False, False)\n        self.q = queue.Queue()\n        self.busy = False\n        self.last_update = None\n        self.server_last = None          # 服务器最新采集时间（与当前时间动态对比）\n        self._build()\n        self._load_record()\n        self._load_today_log()          # 启动时回显当天的历史操作痕迹\n        root.after(100, self._poll)\n        root.after(30000, self._tick)\n        threading.Thread(target=self._startup_refresh, daemon=True).start()\n\n    def _startup_refresh(self):\n        \"\"\"启动检查也走 busy 状态，避免与用户点击并发 ssh 导致界面错乱\"\"\"\n        self.q.put((\"state\", \"running\"))\n        try:\n            self.refresh_all()\n        finally:\n            self.q.put((\"state\", \"idle\"))\n\n    # ================= 界面 =================\n    def _card(self, parent, pad=0):\n        return tk.Frame(parent, bg=C_PANEL, bd=0, highlightthickness=1,\n                        highlightbackground=\"#323d52\")\n\n    def _build(self):\n        # 标题\n        tk.Label(self.root, text=\"GamePulse 数据维护台\", bg=C_BG, fg=C_TEXT,\n                 font=(\"Microsoft YaHei UI\", 18, \"bold\")).pack(anchor=\"w\", padx=24, pady=(14, 0))\n        tk.Label(self.root, text=\"采集 → 检查丢失率 → 时间轴结转 → 交付服务器\",\n                 bg=C_BG, fg=C_DIM, font=FONT).pack(anchor=\"w\", padx=24)\n\n        # 连接状态卡\n        card1 = self._card(self.root)\n        card1.pack(fill=\"x\", padx=24, pady=(10, 6))\n        inner = tk.Frame(card1, bg=C_PANEL)\n        inner.pack(fill=\"x\", padx=14, pady=8)\n        self.var_conn = tk.StringVar(value=\"● 服务器连接检查中 …\")\n        self.lbl_conn = tk.Label(inner, textvariable=self.var_conn, bg=C_PANEL, fg=C_WARN,\n                                 font=(\"Microsoft YaHei UI\", 10, \"bold\"))\n        self.lbl_conn.pack(anchor=\"w\")\n        self.var_rows = tk.StringVar(value=\"\")\n        tk.Label(inner, textvariable=self.var_rows, bg=C_PANEL, fg=C_DIM, font=FONT).pack(anchor=\"w\")\n\n        # 数据状态卡\n        card2 = self._card(self.root)\n        card2.pack(fill=\"x\", padx=24, pady=6)\n        inner2 = tk.Frame(card2, bg=C_PANEL)\n        inner2.pack(fill=\"x\", padx=14, pady=8)\n        tk.Label(inner2, text=\"数据状态\", bg=C_PANEL, fg=C_TEXT,\n                 font=(\"Microsoft YaHei UI\", 11, \"bold\")).pack(anchor=\"w\")\n        grid = tk.Frame(inner2, bg=C_PANEL)\n        grid.pack(fill=\"x\", pady=(4, 0))\n        self.var_last_update = tk.StringVar(value=\"尚未更新\")\n        self.var_last = tk.StringVar(value=\"-\")\n        self.var_frames = tk.StringVar(value=\"-\")\n        self.var_missing = tk.StringVar(value=\"-\")\n        self.var_filled = tk.StringVar(value=\"-\")\n        self.var_remaining = tk.StringVar(value=\"-\")\n        rows = [(\"上次更新\", self.var_last_update), (\"数据截至\", self.var_last),\n                (\"采集帧 / 时间轴\", self.var_frames), (\"缺失格（丢失率）\", self.var_missing),\n                (\"结转弥补\", self.var_filled), (\"结转后仍缺\", self.var_remaining)]\n        for i, (k, v) in enumerate(rows):\n            tk.Label(grid, text=k, bg=C_PANEL, fg=C_DIM, font=FONT, width=15, anchor=\"w\").grid(\n                row=i, column=0, sticky=\"w\", pady=1)\n            tk.Label(grid, textvariable=v, bg=C_PANEL, fg=C_TEXT, font=FONT,\n                     anchor=\"w\").grid(row=i, column=1, sticky=\"w\", pady=1)\n        self.pb = ttk.Progressbar(inner2, maximum=100)\n        self.pb.pack(fill=\"x\", pady=(6, 0))\n\n        # 四源健康卡\n        health_wrap = tk.Frame(self.root, bg=C_BG)\n        health_wrap.pack(fill=\"x\", padx=24, pady=6)\n        tk.Label(health_wrap, text=\"四源健康\", bg=C_BG, fg=C_TEXT,\n                 font=(\"Microsoft YaHei UI\", 11, \"bold\")).pack(anchor=\"w\", pady=(0, 4))\n        src_row = tk.Frame(health_wrap, bg=C_BG)\n        src_row.pack(fill=\"x\")\n        self.src_dots = {}\n        self.src_vars = {}\n        for i, (key, name) in enumerate(SOURCE_NAMES.items()):\n            card = self._card(src_row)\n            card.pack(side=\"left\", fill=\"y\", expand=True,\n                      padx=(0 if i == 0 else 6, 0))\n            body = tk.Frame(card, bg=C_PANEL)\n            body.pack(fill=\"x\", padx=10, pady=6)\n            top = tk.Frame(body, bg=C_PANEL)\n            top.pack(fill=\"x\")\n            dot = tk.Label(top, text=\"●\", bg=C_PANEL, fg=\"#39445a\", font=(\"Microsoft YaHei UI\", 11))\n            dot.pack(side=\"left\")\n            tk.Label(top, text=name, bg=C_PANEL, fg=C_TEXT,\n                     font=(\"Microsoft YaHei UI\", 10, \"bold\")).pack(side=\"left\", padx=3)\n            v_last = tk.StringVar(value=\"-\")\n            v_round = tk.StringVar(value=\"-\")\n            tk.Label(body, textvariable=v_last, bg=C_PANEL, fg=C_DIM,\n                     font=(\"Consolas\", 8)).pack(anchor=\"w\")\n            tk.Label(body, textvariable=v_round, bg=C_PANEL, fg=C_DIM,\n                     font=(\"Microsoft YaHei UI\", 8)).pack(anchor=\"w\")\n            self.src_dots[key] = dot\n            self.src_vars[key] = {\"last\": v_last, \"round\": v_round}\n\n        # 今日采集格\n        heat_wrap = tk.Frame(self.root, bg=C_BG)\n        heat_wrap.pack(fill=\"x\", padx=24, pady=4)\n        head = tk.Frame(heat_wrap, bg=C_BG)\n        head.pack(fill=\"x\")\n        tk.Label(head, text=\"今日 Steam 采集格\", bg=C_BG, fg=C_TEXT,\n                 font=(\"Microsoft YaHei UI\", 11, \"bold\")).pack(side=\"left\")\n        self.var_fail = tk.StringVar(value=\"\")\n        self.lbl_fail = tk.Label(head, textvariable=self.var_fail, bg=C_BG, fg=C_DIM,\n                                 font=(\"Microsoft YaHei UI\", 8))\n        self.lbl_fail.pack(side=\"right\")\n        self.heat = tk.Canvas(heat_wrap, bg=C_BG, height=46, highlightthickness=0)\n        self.heat.pack(fill=\"x\")\n\n        # 操作按钮\n        btns = tk.Frame(self.root, bg=C_BG)\n        btns.pack(fill=\"x\", padx=24, pady=8)\n        self.btn_update = tk.Button(btns, text=\"一键更新数据\", command=self.start_update,\n                                    bg=C_ACCENT, fg=\"white\", font=(\"Microsoft YaHei UI\", 12, \"bold\"),\n                                    activebackground=\"#3b76d9\", activeforeground=\"white\",\n                                    bd=0, padx=22, pady=8, cursor=\"hand2\")\n        self.btn_update.pack(side=\"left\")\n        self.btn_check = tk.Button(btns, text=\"仅检查状态\", command=self.start_check,\n                                   bg=\"#3a4356\", fg=C_TEXT, font=(\"Microsoft YaHei UI\", 10),\n                                   activebackground=\"#48536b\", activeforeground=C_TEXT,\n                                   bd=0, padx=12, pady=8, cursor=\"hand2\")\n        self.btn_check.pack(side=\"left\", padx=6)\n        self.btn_collect = tk.Button(btns, text=\"立即补采\", command=self.start_manual_collect,\n                                     bg=\"#3a4356\", fg=C_TEXT, font=(\"Microsoft YaHei UI\", 10),\n                                     activebackground=\"#48536b\", activeforeground=C_TEXT,\n                                     bd=0, padx=12, pady=8, cursor=\"hand2\")\n        self.btn_collect.pack(side=\"left\", padx=6)\n        tk.Button(btns, text=\"任务时间轴\", command=self.open_timeline,\n                  bg=\"#3a4356\", fg=C_TEXT, font=(\"Microsoft YaHei UI\", 10),\n                  activebackground=\"#48536b\", activeforeground=C_TEXT,\n                  bd=0, padx=12, pady=8, cursor=\"hand2\").pack(side=\"left\", padx=6)\n        self.btn_open = tk.Button(btns, text=\"打开交付目录\", command=lambda: os.startfile(str(DELIVERY)),\n                                  bg=\"#2d3547\", fg=C_DIM, font=(\"Microsoft YaHei UI\", 9),\n                                  activebackground=\"#3a4356\", bd=0, padx=10, pady=8, cursor=\"hand2\")\n        self.btn_open.pack(side=\"left\", padx=6)\n        tk.Button(btns, text=\"打开日志\", command=self._open_log,\n                  bg=\"#2d3547\", fg=C_DIM, font=(\"Microsoft YaHei UI\", 9),\n                  activebackground=\"#3a4356\", bd=0, padx=10, pady=8, cursor=\"hand2\").pack(side=\"left\")\n        self.var_hint = tk.StringVar(value=\"\")\n        tk.Label(btns, textvariable=self.var_hint, bg=C_BG, fg=C_DIM,\n                 font=(\"Microsoft YaHei UI\", 9)).pack(side=\"left\", padx=8)\n\n        # 日志\n        card3 = self._card(self.root)\n        card3.pack(fill=\"both\", expand=True, padx=24, pady=(0, 14))\n        tk.Label(card3, text=\"运行日志\", bg=C_PANEL, fg=C_TEXT,\n                 font=(\"Microsoft YaHei UI\", 10, \"bold\")).pack(anchor=\"w\", padx=14, pady=(6, 0))\n        self.txt = tk.Text(card3, bg=\"#161c28\", fg=\"#c7d3e8\", font=(\"Consolas\", 9),\n                           bd=0, padx=10, pady=6, state=\"disabled\")\n        self.txt.pack(fill=\"both\", expand=True, padx=10, pady=(4, 10))\n\n    # ================= 线程与队列 =================\n    def _log_path(self):\n        \"\"\"当天日志文件：日志/YYYY-MM-DD.log（按天分文件，历史不覆盖）\"\"\"\n        return LOG_DIR / f\"{datetime.now():%Y-%m-%d}.log\"\n\n    def _log(self, msg):\n        self.q.put((\"log\", msg))\n        try:\n            LOG_DIR.mkdir(parents=True, exist_ok=True)\n            with open(self._log_path(), \"a\", encoding=\"utf-8\") as f:\n                f.write(f\"{datetime.now():%Y-%m-%d %H:%M:%S} {msg}\\n\")\n        except Exception:\n            pass\n\n    def _load_today_log(self):\n        \"\"\"启动时把当天的历史操作回显到日志区（不同时间的操作痕迹）\"\"\"\n        try:\n            p = self._log_path()\n            if p.exists():\n                text = p.read_text(encoding=\"utf-8\").strip()\n                if text:\n                    self.txt.configure(state=\"normal\")\n                    self.txt.insert(\"end\", \"—— 今日历史操作 ——\\n\" + text + \"\\n—— 本次启动 ——\\n\")\n                    self.txt.see(\"end\")\n                    self.txt.configure(state=\"disabled\")\n        except Exception:\n            pass\n\n    def _open_log(self):\n        \"\"\"打开日志目录（按天分文件，可查历史）\"\"\"\n        try:\n            LOG_DIR.mkdir(parents=True, exist_ok=True)\n            os.startfile(str(LOG_DIR))\n        except Exception:\n            pass\n\n    # ================= 任务时间轴 =================\n    def open_timeline(self):\n        \"\"\"过往时间轴的真实任务链路：采集轮次 + 维护操作 + 更新交付（倒序）\"\"\"\n        win = tk.Toplevel(self.root)\n        win.title(\"任务时间轴 · 过往真实链路\")\n        win.geometry(\"800x560\")\n        win.configure(bg=C_BG)\n        tk.Label(win, text=\"任务时间轴（采集轮次 + 维护操作，倒序）\", bg=C_BG, fg=C_TEXT,\n                 font=(\"Microsoft YaHei UI\", 12, \"bold\")).pack(anchor=\"w\", padx=14, pady=(10, 4))\n        # —— 采集帧时间轴（真实落盘判定）——\n        tk.Label(win, text=\"采集帧时间轴：绿=真实采到  灰=丢失该帧  暗=时间未到\",\n                 bg=C_BG, fg=C_DIM, font=(\"Microsoft YaHei UI\", 9)).pack(anchor=\"w\", padx=14)\n        canvas = tk.Canvas(win, bg=\"#161c28\", height=170, highlightthickness=0)\n        canvas.pack(fill=\"x\", padx=12, pady=(2, 6))\n        canvas.create_text(14, 10, text=\"加载中 …\", anchor=\"w\", fill=C_DIM,\n                           font=(\"Consolas\", 9))\n        # —— 事件列表 ——\n        txt = tk.Text(win, bg=\"#161c28\", fg=\"#c7d3e8\", font=(\"Consolas\", 9), bd=0, padx=12, pady=10)\n        txt.pack(fill=\"both\", expand=True, padx=12, pady=(0, 12))\n        for tag, color in ((\"ok\", C_OK), (\"err\", C_ERR), (\"info\", C_DIM), (\"head\", C_TEXT)):\n            txt.tag_configure(tag, foreground=color)\n        txt.insert(\"end\", \"加载中 …\\n\", \"info\")\n        txt.configure(state=\"disabled\")\n        threading.Thread(target=self._load_timeline, args=(txt, canvas), daemon=True).start()\n\n    def _load_timeline(self, widget, canvas):\n        events = []\n        # ⓪ 采集帧矩阵（真实落盘判定：快照目录 + CSV collect_time）\n        try:\n            out = cmd_run([\"ssh\", SERVER, \"python3 /opt/game-platform/03_分析工具/帧时间轴.py\"])\n            frame_data = json.loads(out.strip().splitlines()[-1])\n            self.q.put((\"frame_matrix\", (canvas, frame_data)))\n        except Exception as e:\n            self.q.put((\"log\", f\"帧时间轴加载失败：{e}\"))\n        # ① 服务器采集记录（最近 300 行，真实采集链路）\n        try:\n            out = cmd_run([\"ssh\", SERVER,\n                           \"tail -300 '/opt/game-platform/02_数据/原始数据/采集记录.jsonl'\"])\n            for line in out.strip().splitlines():\n                try:\n                    r = json.loads(line)\n                except Exception:\n                    continue\n                st = r.get(\"status\")\n                ok = st == 200\n                events.append((r.get(\"time\", \"\"),\n                               f'{r.get(\"time\", \"\")}  {\"●\" if ok else \"✖\"} [{r.get(\"source\", \"\")}] '\n                               f'采集{\"成功\" if ok else \"失败\"} status={st} rows={r.get(\"rows\", \"\")} {r.get(\"note\", \"\")}',\n                               \"ok\" if ok else \"err\"))\n        except Exception as e:\n            events.append((\"\", f\"采集记录读取失败：{e}\", \"err\"))\n        # ② 本地维护日志（最近 7 天文件）\n        try:\n            LOG_DIR.mkdir(parents=True, exist_ok=True)\n            for p in sorted(LOG_DIR.glob(\"*.log\"))[-7:]:\n                for line in p.read_text(encoding=\"utf-8\", errors=\"replace\").splitlines():\n                    parts = line.split(\" \", 2)\n                    if len(parts) == 3:\n                        ts, msg = parts[0] + \" \" + parts[1], parts[2]\n                        tag = \"err\" if (\"❌\" in msg or \"失败\" in msg) else (\n                            \"ok\" if (\"✔\" in msg or \"完成\" in msg) else \"info\")\n                        events.append((ts, f\"{ts}  {msg}\", tag))\n        except Exception:\n            pass\n        # ③ 更新记录（数据更新完成时刻）\n        try:\n            if RECORD_FILE.exists():\n                rec = json.loads(RECORD_FILE.read_text(encoding=\"utf-8\"))\n                ts = rec.get(\"updated_at\", \"\")\n                st = rec.get(\"stats\") or {}\n                events.append((ts, f'{ts}  ★ 数据更新完成：帧 {st.get(\"raw_frames\", \"-\")} → '\n                                   f'时间轴 {st.get(\"hours\", \"-\")}h，结转 {st.get(\"filled\", \"-\")} 格', \"head\"))\n        except Exception:\n            pass\n\n        # 过滤 + 倒序（最新在上）+ 日期分组\n        events = [e for e in events if e[0]][-400:]\n        events.sort(key=lambda e: e[0], reverse=True)\n        lines = []\n        last_day = None\n        for ts, text, tag in events:\n            day = ts[:10]\n            if day != last_day:\n                lines.append((f\"\\n━━ {day} ━━\", \"head\"))\n                last_day = day\n            lines.append((text, tag))\n        if not lines:\n            lines = [(\"暂无时间轴事件\", \"info\")]\n        self.q.put((\"timeline\", (widget, lines)))\n\n    def _draw_frame_matrix(self, canvas, data):\n        \"\"\"绘制 天 × 24 小时 采集帧矩阵（真实落盘判定：绿=采到、灰=丢帧、暗=未到时间）\"\"\"\n        canvas.delete(\"all\")\n        today = datetime.now().strftime(\"%Y-%m-%d\")\n        now_h = datetime.now().hour\n        days = sorted(data.keys())[-10:]          # 最多显示 10 天\n        x0, y0, cw, ch, gap = 54, 18, 18, 14, 2\n        for h in range(24):\n            if h % 3 == 0:\n                canvas.create_text(x0 + h * (cw + gap) + cw / 2, 7, text=str(h),\n                                   fill=C_DIM, font=(\"Consolas\", 7))\n        for i, day in enumerate(days):\n            y = y0 + i * (ch + gap)\n            canvas.create_text(x0 - 6, y + ch / 2, text=day[5:], anchor=\"e\",\n                               fill=C_DIM, font=(\"Consolas\", 8))\n            hs = set(data.get(day, []))\n            for h in range(24):\n                x = x0 + h * (cw + gap)\n                if h in hs:\n                    fill = C_OK\n                elif day == today and h > now_h:\n                    fill = \"#2a3242\"              # 还没到的时间\n                elif day == today and h == now_h:\n                    fill = \"#7a5a20\"              # 当前小时还没采到（警示黄）\n                else:\n                    fill = \"#39445a\"              # 空白帧 = 真实丢失\n                canvas.create_rectangle(x, y, x + cw, y + ch, fill=fill, outline=\"\")\n            canvas.create_text(x0 + 24 * (cw + gap) + 8, y + ch / 2, anchor=\"w\",\n                               text=f\"{len(hs)}/24\", fill=C_DIM, font=(\"Consolas\", 8))\n        canvas.configure(height=y0 + len(days) * (ch + gap) + 8)\n\n    def _poll(self):\n        try:\n            while True:\n                kind, payload = self.q.get_nowait()\n                if kind == \"log\":\n                    self.txt.configure(state=\"normal\")\n                    self.txt.insert(\"end\", payload + \"\\n\")\n                    self.txt.see(\"end\")\n                    self.txt.configure(state=\"disabled\")\n                elif kind == \"progress\":\n                    self.pb[\"value\"] = payload\n                elif kind == \"stats\":\n                    self._show_stats(payload)\n                elif kind == \"conn\":\n                    self._show_conn(payload)\n                elif kind == \"health\":\n                    self._show_health(payload)\n                elif kind == \"server_last\":\n                    if payload and payload != \"-\":\n                        self.server_last = payload\n                        self._refresh_time_labels()\n                elif kind == \"hint\":\n                    self.var_hint.set(payload)\n                elif kind == \"timeline\":\n                    widget, lines = payload\n                    try:                          # 窗口可能已被关闭\n                        widget.configure(state=\"normal\")\n                        widget.delete(\"1.0\", \"end\")\n                        for text, tag in lines:\n                            widget.insert(\"end\", text + \"\\n\", tag)\n                        widget.configure(state=\"disabled\")\n                    except Exception:\n                        pass\n                elif kind == \"frame_matrix\":\n                    canvas, data = payload\n                    try:\n                        self._draw_frame_matrix(canvas, data)\n                    except Exception:\n                        pass\n                elif kind == \"state\":\n                    self._set_state(payload)\n        except queue.Empty:\n            pass\n        self.root.after(100, self._poll)\n\n    def _set_state(self, state):\n        self.busy = state == \"running\"\n        for b in (self.btn_update, self.btn_check, self.btn_collect):\n            b.configure(state=\"disabled\" if self.busy else \"normal\")\n        if state == \"running\":\n            self.var_hint.set(\"执行中 …\")\n        elif state == \"done\":\n            self.var_hint.set(\"✔ 完成\")\n        elif state == \"error\":\n            self.var_hint.set(\"❌ 出错，详见日志\")\n        # idle：恢复按钮，提示语保留调用方设置的内容\n\n    # ================= 显示 =================\n    def _show_stats(self, s):\n        if not s or not s.get(\"cells\"):\n            return\n        self.server_last = s[\"last_ts\"]\n        self._refresh_time_labels()\n        ratio = s[\"raw_frames\"] / s[\"hours\"] if s[\"hours\"] else 0\n        self.var_frames.set(f'{s[\"raw_frames\"]} 帧 / {s[\"hours\"]} 小时（完整度 {ratio:.0%}）× {s[\"games\"]} 款')\n        self.var_missing.set(f'{s[\"missing\"]} / {s[\"cells\"]} 格（{s[\"missing\"] / s[\"cells\"]:.1%}）')\n        self.var_filled.set(f'{s[\"filled\"]} 格 ← 时间轴结转')\n        self.var_remaining.set(f'{s[\"remaining\"]} 格（无前值，进榜前/掉榜后）')\n\n    def _show_conn(self, info):\n        if info.get(\"ok\"):\n            self.var_conn.set(\"● 服务器已连接\")\n            self.lbl_conn.configure(fg=C_OK)\n            self.var_rows.set(info.get(\"rows\", \"\"))\n        else:\n            self.var_conn.set(f\"● 服务器连接失败：{info.get('err', '')[:60]}\")\n            self.lbl_conn.configure(fg=C_ERR)\n\n    def _show_health(self, data):\n        today = datetime.now().strftime(\"%Y-%m-%d\")\n        for key, v in self.src_vars.items():\n            s = data.get(\"sources\", {}).get(key, {})\n            rows = s.get(\"rows\", 0)\n            last = s.get(\"last\") or \"-\"\n            rounds = s.get(\"today_rounds\", 0)\n            if last != \"-\" and last.startswith(today):\n                color = C_OK\n            elif last != \"-\":\n                color = C_WARN\n            else:\n                color = C_ERR\n            self.src_dots[key].configure(fg=color)\n            v[\"last\"].set(last[5:16] if last != \"-\" else \"-\")\n            v[\"round\"].set(f\"今日 {rounds} 轮 · {rows:,} 行\")\n        self._draw_heat(data.get(\"today_hours\", []))\n        fails = data.get(\"failures\") or []\n        if fails:\n            f = fails[-1]\n            self.var_fail.set(f'最近失败：{f.get(\"time\", \"\")[5:16]} {f.get(\"source\", \"\")} '\n                              f'status={f.get(\"status\")} {f.get(\"note\", \"\")[:36]}')\n            self.lbl_fail.configure(fg=C_ERR)\n        else:\n            self.var_fail.set(\"近 24 小时无失败\")\n            self.lbl_fail.configure(fg=C_DIM)\n\n    def _draw_heat(self, hours):\n        c = self.heat\n        c.delete(\"all\")\n        ok = set(hours)\n        now_h = datetime.now().hour\n        x0, y0, w, gap = 8, 6, 26, 4\n        for i in range(24):\n            x = x0 + i * (w + gap)\n            if i in ok:\n                fill = C_OK\n            elif i == now_h:\n                fill = \"#7a5a20\"          # 当前小时还未采到：警示黄\n            else:\n                fill = \"#39445a\"\n            c.create_rectangle(x, y0, x + w, y0 + 22, fill=fill, outline=\"\")\n            if i % 3 == 0:\n                c.create_text(x + w / 2, 34, text=f\"{i:02d}\", fill=C_DIM,\n                              font=(\"Consolas\", 7))\n\n    # ================= 更新记录 =================\n    def _load_record(self):\n        try:\n            if RECORD_FILE.exists():\n                rec = json.loads(RECORD_FILE.read_text(encoding=\"utf-8\"))\n                self.last_update = rec.get(\"updated_at\")\n                if rec.get(\"stats\"):\n                    self._show_stats(rec[\"stats\"])\n        except Exception:\n            pass\n        self._refresh_last_update_label()\n\n    def _save_record(self, stats):\n        try:\n            rec = {\"updated_at\": datetime.now().strftime(\"%Y-%m-%d %H:%M:%S\"), \"stats\": stats}\n            RECORD_FILE.parent.mkdir(parents=True, exist_ok=True)\n            RECORD_FILE.write_text(json.dumps(rec, ensure_ascii=False, indent=2), encoding=\"utf-8\")\n            self.last_update = rec[\"updated_at\"]\n            self._refresh_last_update_label()\n        except Exception:\n            pass\n\n    def _refresh_last_update_label(self):\n        if self.last_update:\n            self.var_last_update.set(f\"{self.last_update}（{human_ago(self.last_update)}）\")\n        else:\n            self.var_last_update.set(\"尚未更新（点「一键更新数据」）\")\n\n    def _refresh_time_labels(self):\n        \"\"\"动态时间对比：数据截至实时换算成\"多久前\"，滞后超 90 分钟标警示\"\"\"\n        if self.server_last:\n            lag = \"\"\n            try:\n                dt = datetime.strptime(self.server_last, \"%Y-%m-%d %H:%M:%S\")\n                mins = (datetime.now() - dt).total_seconds() / 60\n                if mins > 90:                     # Steam 每小时应采，超 90 分钟=异常\n                    lag = \"  ⚠ 数据滞后\"\n            except Exception:\n                pass\n            self.var_last.set(f\"{self.server_last}（{human_ago(self.server_last)}）{lag}\")\n        self._refresh_last_update_label()\n\n    def _tick(self):\n        self._refresh_time_labels()\n        self.root.after(30000, self._tick)\n\n    # ================= 检查 =================\n    def start_check(self):\n        \"\"\"「仅检查状态」：带反馈地刷新连接 / 健康面板 / 数据状态卡\"\"\"\n        if self.busy:\n            return\n        self.q.put((\"state\", \"running\"))\n        self.q.put((\"hint\", \"检查中 …\"))\n        threading.Thread(target=self._check_flow, daemon=True).start()\n\n    def _check_flow(self):\n        try:\n            self.check_status()\n            self.refresh_health()\n        finally:\n            self.q.put((\"state\", \"idle\"))\n\n    def refresh_all(self):\n        self.check_status()\n        self.refresh_health()\n\n    def check_status(self):\n        try:\n            out = cmd_run([\"ssh\", SERVER,\n                           \"echo CONN_OK; \"\n                           \"tail -n 1 '/opt/game-platform/02_数据/原始数据/steam_原始.csv' | awk -F, '{print $NF}'; \"\n                           \"wc -l '/opt/game-platform/02_数据/原始数据/'*.csv | tail -1\"])\n            lines = [ln.strip() for ln in out.strip().splitlines() if ln.strip()]\n            last = lines[1] if len(lines) > 1 else \"-\"\n            rows = lines[2] if len(lines) > 2 else \"\"\n            if \"total\" in rows:                      # wc -l 末行是 \"1602 total\"\n                parts = rows.split()\n                rows = f\"四源共 {parts[0]} 行\"\n            msg = f\"服务器最新采集时间：{last}｜{rows}\"\n            self.q.put((\"conn\", {\"ok\": True, \"rows\": msg}))\n\n            # 本地弥补数据存在 → 刷新数据状态卡（只统计，不重算不写文件）\n            hist = LOCAL_CLEAN / \"steam_历史快照.csv\"\n            if hist.exists():\n                try:\n                    self.q.put((\"stats\", compute_stats(hist)))\n                except Exception:\n                    pass\n            # 数据截至 = 服务器最新采集时间（放在 stats 之后覆盖）\n            self.q.put((\"server_last\", last))\n\n            self._log(f\"✔ 状态检查完成：{msg}\")\n            note = \"\"\n            if self.last_update and last and last != \"-\":\n                try:\n                    server_t = datetime.strptime(last, \"%Y-%m-%d %H:%M:%S\")\n                    local_t = datetime.strptime(self.last_update, \"%Y-%m-%d %H:%M:%S\")\n                    note = \"↑ 服务器有新数据，建议一键更新\" if server_t > local_t else \"✔ 数据已是最新\"\n                except Exception:\n                    note = \"✔ 检查完成\"\n            elif last and last != \"-\":\n                note = \"尚未做过一键更新\"\n            self.q.put((\"hint\", f\"✔ 检查完成：数据截至 {last}\" + (f\"｜{note}\" if note else \"\")))\n        except Exception as e:\n            self.q.put((\"conn\", {\"ok\": False, \"err\": str(e)}))\n            self.q.put((\"log\", f\"❌ 状态检查失败：{e}\"))\n            self.q.put((\"hint\", \"❌ 检查失败，详见日志\"))\n\n    def refresh_health(self):\n        try:\n            out = cmd_run([\"ssh\", SERVER, f\"python3 {HEALTH_SCRIPT}\"])\n            data = json.loads(out.strip().splitlines()[-1])\n            self.q.put((\"health\", data))\n        except Exception as e:\n            self.q.put((\"log\", f\"❌ 健康面板刷新失败：{e}\"))\n\n    # ================= 业务 =================\n    def start_update(self):\n        if self.busy:\n            return\n        for d in (DELIVERY_RAW, DELIVERY_FILLED, LOCAL_RAW, LOCAL_CLEAN):\n            d.mkdir(parents=True, exist_ok=True)\n        self.q.put((\"state\", \"running\"))\n        self.q.put((\"progress\", 0))\n        threading.Thread(target=self.update_flow, daemon=True).start()\n\n    def update_flow(self):\n        try:\n            self._log(\"[1/4] 同步四源原始数据 …\")\n            for f in FILES:\n                cmd_run([\"scp\", \"-q\", f\"{SERVER}:{REMOTE_RAW}{f}\", str(DELIVERY_RAW / f)])\n                cmd_run([\"scp\", \"-q\", f\"{SERVER}:{REMOTE_RAW}{f}\", str(LOCAL_RAW / f)])\n                self._log(f\"   ✔ {f}\")\n            ext_ok = 0\n            for f in EXT_FILES:                    # 扩源可选文件\n                try:\n                    cmd_run([\"scp\", \"-q\", f\"{SERVER}:{REMOTE_RAW}{f}\", str(DELIVERY_RAW / f)])\n                    cmd_run([\"scp\", \"-q\", f\"{SERVER}:{REMOTE_RAW}{f}\", str(LOCAL_RAW / f)])\n                    ext_ok += 1\n                except Exception:\n                    pass\n            self._log(f\"   扩源文件 {ext_ok}/{len(EXT_FILES)} 已同步\")\n            self.q.put((\"progress\", 25))\n\n            self._log(\"[2/4] 服务器整理逐小时时序 …\")\n            out = cmd_run([\"ssh\", SERVER, \"python3 /opt/game-platform/03_分析工具/整理历史快照.py\"])\n            for ln in out.strip().splitlines()[-4:]:\n                self._log(\"   \" + ln)\n            self.q.put((\"progress\", 55))\n\n            self._log(\"[3/4] 检查丢失率并做时间轴结转 …\")\n            hist = LOCAL_CLEAN / \"steam_历史快照.csv\"\n            cmd_run([\"scp\", \"-q\", f\"{SERVER}:/opt/steam_warehouse/export/steam_历史快照.csv\", str(hist)])\n            out_csv = DELIVERY_FILLED / \"steam_逐小时_结转.csv\"\n            stats = fill_missing(hist, out_csv)\n            self.q.put((\"stats\", stats))\n            self._log(f'   帧 {stats[\"raw_frames\"]} → 时间轴 {stats[\"hours\"]}h；'\n                      f'缺失 {stats[\"missing\"]} 格 → 结转 {stats[\"filled\"]} 格')\n            self.q.put((\"progress\", 80))\n\n            self._log(\"[4/4] 交付前丢失检查 + 上传交付包 …\")\n            from 更新弥补数据 import scan_sources, build_quality_report\n            sources = scan_sources()\n            qr = DELIVERY / \"数据质量检查.md\"\n            qr.write_text(build_quality_report(stats, sources), encoding=\"utf-8\")\n            for k, v in sources.items():\n                self._log(f'   检查 {k}: {v[\"rows\"]:,} 行 | 最新 {v[\"last\"] or \"-\"} | {v[\"days\"]} 天')\n            self._log(\"   ✔ 四源丢失检查完成，质量报告已生成\")\n            cmd_run([\"scp\", \"-r\", str(DELIVERY_RAW), f\"{SERVER}:{REMOTE_DELIVERY}\"])\n            cmd_run([\"scp\", \"-r\", str(DELIVERY_FILLED), f\"{SERVER}:{REMOTE_DELIVERY}\"])\n            cmd_run([\"scp\", \"-q\", str(DELIVERY / \"交付说明.md\"), f\"{SERVER}:{REMOTE_DELIVERY}\"])\n            cmd_run([\"scp\", \"-q\", str(qr), f\"{SERVER}:{REMOTE_DELIVERY}\"])\n            est = DELIVERY / \"销量估算.csv\"      # 估算层（is_estimate=1），单独文件\n            if est.exists():\n                cmd_run([\"scp\", \"-q\", str(est), f\"{SERVER}:{REMOTE_DELIVERY}\"])\n            self.q.put((\"progress\", 100))\n            self._save_record(stats)\n            self.q.put((\"hint\", \"✔ 更新完成，交付包已上传\"))\n            self._log(\"✔ 完成。交付位置：服务器 /opt/game-platform/03_交付/ ; 本地 06_交付/\")\n            self._log(f'   数据截至 {stats[\"last_ts\"]}，弥补表 {stats[\"rows\"]} 行')\n            self.q.put((\"state\", \"done\"))\n            self.refresh_health()\n        except Exception as e:\n            self._log(f\"❌ {type(e).__name__}: {e}\")\n            self.q.put((\"state\", \"error\"))\n\n    def start_manual_collect(self):\n        if self.busy:\n            return\n        self.q.put((\"state\", \"running\"))\n        threading.Thread(target=self._manual_collect, daemon=True).start()\n\n    def _manual_collect(self):\n        try:\n            self._log(\"[补采] 触发服务器 Steam 采集（--force）…\")\n            out = cmd_run([\"ssh\", SERVER,\n                           \"cd /opt/game-platform && python3 01_采集器/steam采集.py --force --limit 100\"])\n            for ln in out.strip().splitlines()[-4:]:\n                self._log(\"   \" + ln)\n            self._log(\"✔ 补采完成\")\n            self.q.put((\"hint\", \"✔ 补采完成\"))\n            self.q.put((\"state\", \"done\"))\n            self.refresh_health()\n        except Exception as e:\n            self._log(f\"❌ 补采失败：{e}\")\n            self.q.put((\"state\", \"error\"))\n\n\ndef main():\n    root = tk.Tk()\n    App(root)\n    root.mainloop()\n\n\nif __name__ == \"__main__\":\n    main()\n", "steam采集.py": "# -*- coding: utf-8 -*-\n\"\"\"\nSteam 采集 —— 官方 API（REST 形态）\n\n两个接口：\n  ① ISteamChartsService 热榜：Top100 的 appid + 实时/峰值在线人数\n  ② IStoreBrowseService 批量商店：一次最多 100 个 appid，价格/折扣/好评/发行日期/平台\n\n运行（在项目根目录 game-platform-analysis 下）：\n  python 01_采集器/steam采集.py             # 热榜 Top100\n  python 01_采集器/steam采集.py --limit 10  # 只采前 10 个（调试）\n\n注意：api.steampowered.com 在本地网络偶发超时（实测 2026-12-14），\n      正式采集在腾讯云服务器上跑（服务器已有每小时管道）。\n\"\"\"\nimport argparse\nimport csv\nimport json\nimport os\nimport sys\nimport urllib.parse\nfrom datetime import datetime\n\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nfrom 公共引擎 import Fetcher, save_csv, append_manifest, now_str, RAW_DIR\n\nAPI_CHARTS = \"https://api.steampowered.com/ISteamChartsService/GetGamesByConcurrentPlayers/v1/\"\nAPI_ITEMS = \"https://api.steampowered.com/IStoreBrowseService/GetItems/v1/\"\n\nFIELDS = [\n    \"appid\", \"name\", \"developers\", \"publishers\", \"is_free\",\n    \"purchase_option_name\",                       # 购买选项名（豪华版/本体，区分价格含义）\n    \"price_final_cents\", \"price_original_cents\",  # 分为单位（接口原值）\n    \"discount_pct\", \"formatted_price\", \"formatted_original_price\",\n    \"currency\",                                   # 请求 context 固定 CN 区 → CNY\n    \"review_score\", \"review_count\",\n    \"release_date\", \"platforms\",\n    \"discount_end_date\",                          # active_discounts 里的折扣结束时间\n    \"success\",                                    # 15 = 国区不可用（清洗时标记）\n    \"ccu\", \"peak_ccu\",                            # 热榜带来的在线人数（每小时快照可做时序）\n    \"collect_time\",\n]\n\n\ndef build_items_url(appids):\n    \"\"\"构造批量商店请求（与逐小时快照口径一致）\"\"\"\n    inp = {\n        \"ids\": [{\"appid\": a} for a in appids],\n        \"context\": {\"language\": \"schinese\", \"country_code\": \"CN\", \"steam_realm\": 1},\n        \"data_request\": {\n            \"include_all_purchase_options\": True,\n            \"include_reviews\": True,\n            \"include_basic_info\": True,\n            \"include_release\": True,\n            \"include_platforms\": True,\n            \"include_supported_languages\": True,\n            \"include_tag_count\": 20,\n        },\n    }\n    return API_ITEMS + \"?input_json=\" + urllib.parse.quote(json.dumps(inp, ensure_ascii=False))\n\n\ndef already_done_this_hour():\n    \"\"\"幂等检查：本小时是否已有成功的 charts 轮次\n\n    crontab 每 15 分钟触发一次——本小时成功过就直接跳过，失败则自动补采，\n    一小时最多 4 次机会，配合长退避重试，轮次丢失率大幅下降。\n    \"\"\"\n    path = os.path.join(RAW_DIR, \"采集记录.jsonl\")\n    if not os.path.exists(path):\n        return False\n    cur = datetime.now().strftime(\"%Y-%m-%d %H\")\n    with open(path, encoding=\"utf-8\") as f:\n        for line in f:\n            try:\n                r = json.loads(line)\n            except Exception:\n                continue\n            if (r.get(\"source\") == \"steam\" and r.get(\"status\") == 200\n                    and r.get(\"note\", \"\").startswith(\"charts\")\n                    and r.get(\"time\", \"\")[:13] == cur):\n                return True\n    return False\n\n\ndef recent_appids_from_csv(limit=100):\n    \"\"\"兜底：charts 接口失败时，用上一轮 CSV 里的 appid 列表继续采价格\"\"\"\n    path = os.path.join(RAW_DIR, \"steam_原始.csv\")\n    if not os.path.exists(path):\n        return []\n    rows = []\n    with open(path, encoding=\"utf-8-sig\") as f:\n        for r in csv.DictReader(f):\n            rows.append(r)\n    if not rows:\n        return []\n    last_t = max(r.get(\"collect_time\", \"\") for r in rows)\n    latest = [r[\"appid\"] for r in rows if r.get(\"collect_time\") == last_t]\n    return latest[:limit]\n\n\ndef join_names(value):\n    \"\"\"developers/publishers 可能是 [\"名字\"] 或 [{\"name\":\"名字\"}] 两种形态，统一成字符串\"\"\"\n    if not value:\n        return \"\"\n    parts = [item.get(\"name\", \"\") if isinstance(item, dict) else str(item) for item in value]\n    return \";\".join(p for p in parts if p)\n\n\ndef parse_item(it):\n    \"\"\"把一条 store_item 摊平成一行（实测结构，2026-12-14）\n\n    字段来源：\n      name                → 顶层 name（不在 basic_info 里！）\n      developers/publishers → basic_info（对象数组）\n      price/discount      → purchase_options[0]（final_price_in_cents 等，单位分）\n      review              → reviews.summary_filtered\n    价格保留接口原始值（分），清洗阶段再换成元——原始 CSV 只存原值。\n    \"\"\"\n    bi = it.get(\"basic_info\") or {}\n    po_list = it.get(\"purchase_options\") or []\n    po = po_list[0] if po_list else {}\n    rv = (it.get(\"reviews\") or {}).get(\"summary_filtered\") or {}\n    rel = it.get(\"release\") or {}\n    plat = it.get(\"platforms\") or {}\n    discounts = po.get(\"active_discounts\") or []\n    return {\n        \"appid\": it.get(\"appid\") or it.get(\"id\"),\n        \"name\": it.get(\"name\") or bi.get(\"name\", \"\"),\n        \"developers\": join_names(bi.get(\"developers\")),\n        \"publishers\": join_names(bi.get(\"publishers\")),\n        \"is_free\": it.get(\"is_free\"),\n        \"purchase_option_name\": po.get(\"purchase_option_name\", \"\"),\n        \"price_final_cents\": po.get(\"final_price_in_cents\", \"\"),\n        \"price_original_cents\": po.get(\"original_price_in_cents\", \"\"),\n        \"discount_pct\": po.get(\"discount_pct\", \"\"),\n        \"formatted_price\": po.get(\"formatted_final_price\", \"\"),\n        \"formatted_original_price\": po.get(\"formatted_original_price\", \"\"),\n        \"currency\": \"CNY\",   # 请求 context 固定 country_code=CN，返回人民币\n        \"review_score\": rv.get(\"review_score\", \"\"),\n        \"review_count\": rv.get(\"review_count\", \"\"),\n        \"release_date\": rel.get(\"steam_release_date\", \"\"),\n        \"platforms\": \";\".join(\n            k for k, v in {\n                \"windows\": plat.get(\"windows\"),\n                \"steamos_linux\": plat.get(\"steamos_linux\"),\n                \"mac\": plat.get(\"mac\"),\n                \"linux\": plat.get(\"linux\"),\n            }.items() if v\n        ),\n        \"discount_end_date\": discounts[0].get(\"discount_end_date\", \"\") if discounts else \"\",\n        \"success\": it.get(\"success\"),\n    }\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Steam 热榜+商店采集（官方 API）\")\n    parser.add_argument(\"--limit\", type=int, default=100, help=\"采前 N 个（热榜 Top100 上限）\")\n    parser.add_argument(\"--force\", action=\"store_true\", help=\"忽略本小时已成功记录，强制采一轮\")\n    args = parser.parse_args()\n\n    # 幂等：本小时已成功则跳过（crontab 每 15 分钟触发，缺轮自动补采）\n    if not args.force and already_done_this_hour():\n        print(\"[Steam] 本小时已有成功轮次，跳过（--force 可强制重采）\")\n        return\n\n    fetcher = Fetcher(min_delay=1.0, max_delay=2.0)\n    ccu_map = {}\n    appids = []\n\n    # ① 热榜：拿 appid + 在线人数（失败不中断——用上一轮 appid 兜底继续采价格）\n    try:\n        resp = fetcher.request(\"GET\", API_CHARTS)\n        ranks = resp.json()[\"response\"][\"ranks\"]\n        append_manifest(\"steam\", API_CHARTS, resp.status_code, len(resp.content), len(ranks), \"charts top100\")\n        ccu_map = {r[\"appid\"]: (r.get(\"concurrent_in_game\"), r.get(\"peak_in_game\")) for r in ranks}\n        appids = [r[\"appid\"] for r in ranks][: args.limit]\n        print(f\"[Steam] 热榜 {len(ranks)} 条，本次取前 {len(appids)}\")\n    except Exception as e:\n        append_manifest(\"steam\", API_CHARTS, 0, 0, 0, f\"charts FAILED: {type(e).__name__}\")\n        appids = recent_appids_from_csv(args.limit)\n        print(f\"[Steam] 热榜失败（{type(e).__name__}），用上一轮 appid 兜底继续：{len(appids)} 个\")\n        if not appids:\n            raise\n\n    # ② 批量商店：100 个一批（API 上限；单批失败不影响其他批）\n    rows = []\n    for i in range(0, len(appids), 100):\n        batch = appids[i:i + 100]\n        url = build_items_url(batch)\n        try:\n            resp = fetcher.request(\"GET\", url, timeout=(10, 60))\n            items = resp.json().get(\"response\", {}).get(\"store_items\", [])\n            append_manifest(\"steam\", API_ITEMS, resp.status_code, len(resp.content),\n                            len(items), f\"batch={i // 100 + 1}\")\n        except Exception as e:\n            append_manifest(\"steam\", API_ITEMS, 0, 0, 0,\n                            f\"batch={i // 100 + 1} FAILED: {type(e).__name__}\")\n            print(f\"[Steam] 批次 {i // 100 + 1} 失败（{type(e).__name__}），继续下一批\")\n            continue\n        for it in items:\n            row = parse_item(it)\n            ccu, peak = ccu_map.get(row[\"appid\"], (\"\", \"\"))\n            row[\"ccu\"] = ccu\n            row[\"peak_ccu\"] = peak\n            row[\"collect_time\"] = now_str()\n            rows.append(row)\n        print(f\"[Steam] 批次 {i // 100 + 1}：{len(items)} 条\")\n\n    if not rows:\n        print(\"[Steam] 本轮无数据落盘（全部接口失败）\")\n        return\n    path, n = save_csv(rows, FIELDS, \"steam\")\n    print(f\"[Steam] 完成：共 {n} 条 → {path}\")\n\n\nif __name__ == \"__main__\":\n    main()\n", "steam扩源采集.py": "# -*- coding: utf-8 -*-\n\"\"\"Steam 扩源采集 —— 多区价格 / 评论摘要 / 更新动态 / 语言兼容 / 新品榜\n\n五个 section 独立容错：一个失败不影响其他（Steam 域间歇抖动，实测 2026-12-14）。\n  ① 多区价格   IStoreBrowseService，country_code = CN/US/TR/AR → steam_多区价格.csv\n  ② 评论摘要   store.steampowered.com/appreviews → steam_评论摘要.csv\n  ③ 更新动态   ISteamNews（30 天新闻数/最后更新日 → 运营活跃度）→ steam_更新动态.csv\n  ④ 语言兼容   IStoreBrowse supported_languages + Deck 兼容 → steam_语言兼容.csv\n  ⑤ 新品榜     ISteamChartsService/GetTopReleasesPages → 原始 JSON 中间件（结构待确认）\n\n运行（项目根目录）：\n  python 01_采集器/steam扩源采集.py              # 全量 Top100（约 5-8 分钟）\n  python 01_采集器/steam扩源采集.py --limit 10   # 调试\n\"\"\"\nimport argparse\nimport csv\nimport json\nimport os\nimport sys\nimport urllib.parse\nfrom datetime import datetime, timezone\n\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nfrom 公共引擎 import Fetcher, save_csv, append_manifest, now_str, RAW_DIR\n\nAPI_ITEMS = \"https://api.steampowered.com/IStoreBrowseService/GetItems/v1/\"\nAPI_NEWS = \"https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/\"\nAPI_TOP = \"https://api.steampowered.com/ISteamChartsService/GetTopReleasesPages/v1/\"\nAPI_REVIEWS = \"https://store.steampowered.com/appreviews/\"\n\nREGIONS = {\"CN\": \"CNY\", \"US\": \"USD\", \"TR\": \"TRY\", \"AR\": \"ARS\"}\n\nREGION_FIELDS = [\"appid\", \"name\", \"region\", \"currency\", \"final_formatted\", \"final_cents\",\n                 \"original_cents\", \"discount_pct\", \"success\", \"collect_time\"]\nREVIEW_FIELDS = [\"appid\", \"name\", \"total_reviews\", \"total_positive\", \"total_negative\",\n                 \"review_score\", \"review_score_desc\", \"positive_rate\", \"collect_time\"]\nNEWS_FIELDS = [\"appid\", \"name\", \"news_30d\", \"news_sampled\", \"last_news_date\", \"collect_time\"]\nLANG_FIELDS = [\"appid\", \"name\", \"language_ids\", \"has_schinese\", \"deck_compat\", \"platforms\", \"collect_time\"]\n\n\ndef load_top_appids(limit):\n    \"\"\"从主原始 CSV 最近一轮取 (appid, name) —— 扩源以主采集的榜单为准\"\"\"\n    path = os.path.join(RAW_DIR, \"steam_原始.csv\")\n    rows = []\n    if os.path.exists(path):\n        with open(path, encoding=\"utf-8-sig\") as f:\n            for r in csv.DictReader(f):\n                rows.append(r)\n    if not rows:\n        return []\n    last = max(r.get(\"collect_time\", \"\") for r in rows)\n    seen, out = set(), []\n    for r in rows:\n        if r.get(\"collect_time\") != last:\n            continue\n        aid = r.get(\"appid\")\n        if aid and aid not in seen:\n            seen.add(aid)\n            out.append((aid, r.get(\"name\", \"\")))\n    return out[:limit]\n\n\ndef build_items_url(appids, country_code, language=\"schinese\"):\n    inp = {\n        \"ids\": [{\"appid\": a} for a in appids],\n        \"context\": {\"language\": language, \"country_code\": country_code, \"steam_realm\": 1},\n        \"data_request\": {\n            \"include_all_purchase_options\": True,\n            \"include_basic_info\": True,\n            \"include_platforms\": True,\n            \"include_supported_languages\": True,\n            \"include_release\": True,\n        },\n    }\n    return API_ITEMS + \"?input_json=\" + urllib.parse.quote(json.dumps(inp, ensure_ascii=False))\n\n\ndef section_regions(fetcher, appids):\n    \"\"\"① 多区价格（CN 主区 + US/TR/AR 对比区）\"\"\"\n    ids = [a for a, _ in appids]\n    rows = []\n    for region, currency in REGIONS.items():\n        language = \"schinese\" if region == \"CN\" else \"english\"\n        try:\n            url = build_items_url(ids, region, language)\n            resp = fetcher.request(\"GET\", url, timeout=(10, 60))\n            items = resp.json().get(\"response\", {}).get(\"store_items\", [])\n            for it in items:\n                po = (it.get(\"purchase_options\") or [{}])[0]\n                rows.append({\n                    \"appid\": it.get(\"appid\") or it.get(\"id\"),\n                    \"name\": it.get(\"name\", \"\"),\n                    \"region\": region,\n                    \"currency\": currency,\n                    \"final_formatted\": po.get(\"formatted_final_price\", \"\"),\n                    \"final_cents\": po.get(\"final_price_in_cents\", \"\"),\n                    \"original_cents\": po.get(\"original_price_in_cents\", \"\"),\n                    \"discount_pct\": po.get(\"discount_pct\", 0),\n                    \"success\": it.get(\"success\"),\n                    \"collect_time\": now_str(),\n                })\n            append_manifest(\"steam_ext\", f\"regions/{region}\", resp.status_code,\n                            len(resp.content), len(items), f\"region={region}\")\n            print(f\"[多区] {region}: {len(items)} 条\")\n        except Exception as e:\n            append_manifest(\"steam_ext\", f\"regions/{region}\", 0, 0, 0,\n                            f\"FAILED: {type(e).__name__}\")\n            print(f\"[多区] {region} 失败：{type(e).__name__}\")\n    if rows:\n        save_csv(rows, REGION_FIELDS, \"steam_多区价格\")\n    return rows\n\n\ndef section_reviews(fetcher, appids):\n    \"\"\"② 评论摘要（store 域，逐 appid；连续失败熔断防止长时间空转）\"\"\"\n    rows = []\n    fail_streak = 0\n    for i, (aid, name) in enumerate(appids):\n        url = f\"{API_REVIEWS}{aid}?json=1&language=all&purchase_type=all&num_per_page=0\"\n        try:\n            resp = fetcher.request(\"GET\", url, timeout=(8, 15))\n            q = (resp.json().get(\"query_summary\") or {})\n            total = q.get(\"total_reviews\", 0) or 0\n            pos = q.get(\"total_positive\", 0) or 0\n            rows.append({\n                \"appid\": aid, \"name\": name,\n                \"total_reviews\": total,\n                \"total_positive\": pos,\n                \"total_negative\": q.get(\"total_negative\", \"\"),\n                \"review_score\": q.get(\"review_score\", \"\"),\n                \"review_score_desc\": q.get(\"review_score_desc\", \"\"),\n                \"positive_rate\": round(pos / total * 100, 1) if total else \"\",\n                \"collect_time\": now_str(),\n            })\n            fail_streak = 0\n        except Exception:\n            fail_streak += 1\n            if fail_streak >= 3:          # 连续 3 个失败 → store 域不可用，止损\n                print(\"[评论] 连续 3 次失败（store 域不可用），中止本段\")\n                break\n            continue\n        if (i + 1) % 20 == 0:\n            print(f\"[评论] {i + 1}/{len(appids)}\", flush=True)\n    if rows:\n        append_manifest(\"steam_ext\", API_REVIEWS, 200, 0, len(rows), \"reviews summary\")\n        save_csv(rows, REVIEW_FIELDS, \"steam_评论摘要\")\n    print(f\"[评论] 成功 {len(rows)}/{len(appids)}\")\n    return rows\n\n\ndef section_news(fetcher, appids):\n    \"\"\"③ 更新动态（30 天新闻数 + 最后更新日期 → 运营活跃度；连续失败熔断）\"\"\"\n    rows = []\n    fail_streak = 0\n    cutoff = datetime.now(timezone.utc).timestamp() - 30 * 86400\n    for i, (aid, name) in enumerate(appids):\n        url = f\"{API_NEWS}?appid={aid}&count=20&maxlength=1\"\n        try:\n            resp = fetcher.request(\"GET\", url, timeout=(8, 15))\n            items = resp.json().get(\"appnews\", {}).get(\"newsitems\", []) or []\n            recent = [n for n in items if (n.get(\"date\") or 0) >= cutoff]\n            last = max((n.get(\"date\") or 0 for n in items), default=0)\n            rows.append({\n                \"appid\": aid, \"name\": name,\n                \"news_30d\": len(recent),\n                \"news_sampled\": len(items),\n                \"last_news_date\": datetime.fromtimestamp(last).strftime(\"%Y-%m-%d\") if last else \"\",\n                \"collect_time\": now_str(),\n            })\n            fail_streak = 0\n        except Exception:\n            fail_streak += 1\n            if fail_streak >= 3:\n                print(\"[新闻] 连续 3 次失败（api 域不可用），中止本段\")\n                break\n            continue\n        if (i + 1) % 20 == 0:\n            print(f\"[新闻] {i + 1}/{len(appids)}\", flush=True)\n    if rows:\n        append_manifest(\"steam_ext\", API_NEWS, 200, 0, len(rows), \"news activity\")\n        save_csv(rows, NEWS_FIELDS, \"steam_更新动态\")\n    print(f\"[新闻] 成功 {len(rows)}/{len(appids)}\")\n    return rows\n\n\ndef section_lang(fetcher, appids):\n    \"\"\"④ 语言兼容（elanguage 6=简体中文）+ Steam Deck 兼容类别\"\"\"\n    ids = [a for a, _ in appids]\n    rows = []\n    try:\n        url = build_items_url(ids, \"CN\", \"schinese\")\n        resp = fetcher.request(\"GET\", url, timeout=(10, 60))\n        items = resp.json().get(\"response\", {}).get(\"store_items\", [])\n        for it in items:\n            langs = it.get(\"supported_languages\") or []\n            lang_ids = \";\".join(str(x.get(\"elanguage\")) for x in langs if x.get(\"supported\"))\n            has_zh = 1 if any(x.get(\"elanguage\") == 6 and x.get(\"supported\") for x in langs) else 0\n            plat = it.get(\"platforms\") or {}\n            rows.append({\n                \"appid\": it.get(\"appid\") or it.get(\"id\"),\n                \"name\": it.get(\"name\", \"\"),\n                \"language_ids\": lang_ids,\n                \"has_schinese\": has_zh,\n                \"deck_compat\": plat.get(\"steam_deck_compat_category\", \"\"),\n                \"platforms\": \";\".join(k for k, v in {\n                    \"windows\": plat.get(\"windows\"),\n                    \"steamos_linux\": plat.get(\"steamos_linux\"),\n                    \"mac\": plat.get(\"mac\"),\n                }.items() if v),\n                \"collect_time\": now_str(),\n            })\n        append_manifest(\"steam_ext\", \"lang\", resp.status_code, len(resp.content), len(rows), \"languages/deck\")\n        print(f\"[语言] {len(rows)} 条\")\n    except Exception as e:\n        append_manifest(\"steam_ext\", \"lang\", 0, 0, 0, f\"FAILED: {type(e).__name__}\")\n        print(f\"[语言] 失败：{type(e).__name__}\")\n    if rows:\n        save_csv(rows, LANG_FIELDS, \"steam_语言兼容\")\n    return rows\n\n\ndef section_top(fetcher):\n    \"\"\"⑤ 新品榜：先存原始 JSON 中间件（结构确认后再解析成表）\"\"\"\n    try:\n        resp = fetcher.request(\"GET\", API_TOP, timeout=(10, 45))\n        path = os.path.join(RAW_DIR, \"steam_新品榜_原始.json\")\n        with open(path, \"w\", encoding=\"utf-8\") as f:\n            f.write(resp.text)\n        append_manifest(\"steam_ext\", API_TOP, resp.status_code, len(resp.content), 0, \"top releases raw\")\n        print(f\"[新品榜] 原始响应 {len(resp.content)}B → {path}\")\n    except Exception as e:\n        append_manifest(\"steam_ext\", API_TOP, 0, 0, 0, f\"FAILED: {type(e).__name__}\")\n        print(f\"[新品榜] 失败：{type(e).__name__}\")\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Steam 扩源采集（多区/评论/新闻/语言/新品榜）\")\n    parser.add_argument(\"--limit\", type=int, default=100, help=\"按主数据最近一轮取前 N 个\")\n    parser.add_argument(\"--section\", default=\"all\",\n                        choices=[\"all\", \"regions\", \"reviews\", \"news\", \"lang\", \"top\"])\n    args = parser.parse_args()\n\n    appids = load_top_appids(args.limit)\n    if not appids:\n        print(\"主原始数据为空，先跑 steam采集.py\")\n        return\n    print(f\"扩源目标：{len(appids)} 款游戏\")\n\n    fetcher = Fetcher(min_delay=1.0, max_delay=2.0)\n    s = args.section\n    if s in (\"all\", \"regions\"):\n        section_regions(fetcher, appids)\n    if s in (\"all\", \"reviews\"):\n        section_reviews(fetcher, appids)\n    if s in (\"all\", \"news\"):\n        section_news(fetcher, appids)\n    if s in (\"all\", \"lang\"):\n        section_lang(fetcher, appids)\n    if s in (\"all\", \"top\"):\n        section_top(fetcher)\n    print(\"扩源完成（各 section 独立容错，失败的段落看上方输出）\")\n\n\nif __name__ == \"__main__\":\n    main()\n", "促销日历采集.py": "# -*- coding: utf-8 -*-\n\"\"\"促销日历采集 —— Steamworks 即将到来的促销活动（导航页 + 详情页）\n\n数据源：https://partner.steamgames.com/doc/marketing/upcoming_events\n  ① 导航页：活动链接 + 活动名（如 \"Steam Winter Sale 2026\"）\n  ② 详情页：抓带年份的完整日期（如 \"December 17, 2026\" / \"January 4, 2027\"），取最早/最晚为起止\n\n输出：02_数据/原始数据/steam_促销日历_原始.csv\n运行（项目根目录）：python 01_采集器/促销日历采集.py\n\"\"\"\nimport argparse\nimport os\nimport re\nimport sys\n\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nfrom 公共引擎 import Fetcher, save_csv, append_manifest, now_str\n\nNAV_URL = \"https://partner.steamgames.com/doc/marketing/upcoming_events\"\n\n# 关键：必须请求英文版页面（Fetcher 默认 Accept-Language: zh-CN 会让\n# Steamworks 返回中文版，活动名被翻译，Sale/Fest 过滤全灭、日期格式也非英文）\nEN_HEADERS = {\"Accept-Language\": \"en-US,en;q=0.9\"}\n\nFIELDS = [\"event_name\", \"start_date\", \"end_date\", \"dates_raw\", \"url\", \"collect_time\"]\n\nMONTHS = r\"(?:January|February|March|April|May|June|July|August|September|October|November|December)\"\nFULL_DATE_RE = MONTHS + r\"[a-z]*\\.?\\s+\\d{1,2},\\s*20\\d{2}\"\nMONTH_NAMES = [\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"July\",\n               \"August\", \"September\", \"October\", \"November\", \"December\"]\n\n\ndef parse_nav(html):\n    \"\"\"导航页提取活动链接（只保留名称含 Sale/Fest 的）\"\"\"\n    pattern = (r'<a href=\"(https://partner\\.steamgames\\.com/doc/marketing/upcoming_events/[^\"]+)\">'\n               r'\\s*<span[^>]*><\/span>\\s*<span>\\s*([^<]+?)\\s*<\/span>')\n    links, seen = [], set()\n    for url, name in re.findall(pattern, html):\n        name = name.strip()\n        if url in seen or not re.search(r\"(Sale|Fest)\", name):\n            continue\n        seen.add(url)\n        links.append((url, name))\n    return links\n\n\ndef date_key(s):\n    \"\"\"日期排序键 (年, 月, 日)\"\"\"\n    m = re.match(MONTHS + r\"[a-z]*\\.?\\s+(\\d{1,2}),\\s*(20\\d{2})\", s)\n    if not m:\n        return (9999, 99, 99)\n    mon = next((i for i, x in enumerate(MONTH_NAMES) if s.startswith(x)), 0)\n    return (int(m.group(2)), mon, int(m.group(1)))\n\n\ndef parse_detail_dates(html):\n    \"\"\"详情页抓带年份的完整日期，去重排序\"\"\"\n    dates = re.findall(FULL_DATE_RE, html)\n    return sorted(set(dates), key=date_key)\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Steamworks 促销日历采集\")\n    parser.parse_args()\n\n    fetcher = Fetcher(min_delay=0.5, max_delay=1.5)\n    try:\n        resp = fetcher.request(\"GET\", NAV_URL, extra_headers=EN_HEADERS, timeout=(10, 30))\n    except Exception as e:\n        print(f\"导航页请求失败：{e}\")\n        return\n    links = parse_nav(resp.text)\n    append_manifest(\"steam_ext\", NAV_URL, resp.status_code, len(resp.content),\n                    len(links), \"calendar nav\")\n    print(f\"发现活动 {len(links)} 个\")\n\n    rows = []\n    for url, name in links:\n        try:\n            r2 = fetcher.request(\"GET\", url, extra_headers=EN_HEADERS, timeout=(10, 30))\n            dates = parse_detail_dates(r2.text)\n            rows.append({\n                \"event_name\": name,\n                \"start_date\": dates[0] if dates else \"\",\n                \"end_date\": dates[-1] if len(dates) > 1 else \"\",\n                \"dates_raw\": \";\".join(dates),\n                \"url\": url,\n                \"collect_time\": now_str(),\n            })\n            print(f\"  {name}: {dates[0] if dates else '?'} ~ {dates[-1] if len(dates) > 1 else '?'}\")\n        except Exception as e:\n            print(f\"  {name}: 详情页失败 {type(e).__name__}\")\n            rows.append({\"event_name\": name, \"start_date\": \"\", \"end_date\": \"\",\n                         \"dates_raw\": f\"FAILED:{type(e).__name__}\", \"url\": url,\n                         \"collect_time\": now_str()})\n\n    if rows:\n        path, n = save_csv(rows, FIELDS, \"steam_促销日历\")\n        print(f\"输出 {n} 条 → {path}\")\n\n\nif __name__ == \"__main__\":\n    main()\n", "gog采集.py": "# -*- coding: utf-8 -*-\n\"\"\"\nGOG 采集 —— 目录 API 分页（对应要求 #5 的分页采集考点）\n\n接口：https://catalog.gog.com/v1/catalog\n参数：page 页码、limit 每页条数、countryCode=CN 国区、currencyCode=CNY 人民币\n实测（2026-12-14）：limit=48 时共 2000 页；单页 48 条约 177KB\n\n运行（在项目根目录 game-platform-analysis 下）：\n  python 01_采集器/gog采集.py                    # 默认采 15 页 ≈ 720 条\n  python 01_采集器/gog采集.py --pages 3          # 采 3 页（调试）\n  python 01_采集器/gog采集.py --start 16 --pages 15   # 断点续采：从第 16 页继续\n\"\"\"\nimport argparse\nimport os\nimport sys\n\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nfrom 公共引擎 import Fetcher, save_csv, append_manifest, now_str\n\nAPI = \"https://catalog.gog.com/v1/catalog\"\n\n# 原始 CSV 的列（全部为接口原值，未清洗）\nFIELDS = [\n    \"id\", \"slug\", \"title\", \"product_type\",\n    \"price_final\", \"price_base\", \"discount\", \"currency\",\n    \"developers\", \"publishers\", \"genres\", \"tags\",\n    \"release_date\", \"reviews_rating\", \"reviews_count\", \"os\",\n    \"collect_time\",\n]\n\n\ndef parse_product(p):\n    \"\"\"把一条 GOG 商品 JSON 摊平成一行（原值，不做清洗）\"\"\"\n    price = p.get(\"price\") or {}\n    money = price.get(\"finalMoney\") or {}\n    return {\n        \"id\": p.get(\"id\", \"\"),\n        \"slug\": p.get(\"slug\", \"\"),\n        \"title\": p.get(\"title\", \"\"),\n        \"product_type\": p.get(\"productType\", \"\"),\n        \"price_final\": price.get(\"final\", \"\"),        # 如 \"¥31\"\n        \"price_base\": price.get(\"base\", \"\"),          # 如 \"¥39\"\n        \"discount\": price.get(\"discount\", \"\"),        # 如 \"-21%\"\n        \"currency\": money.get(\"currency\", \"\"),        # CNY\n        \"developers\": \";\".join(p.get(\"developers\") or []),\n        \"publishers\": \";\".join(p.get(\"publishers\") or []),\n        \"genres\": \";\".join(g.get(\"name\", \"\") for g in (p.get(\"genres\") or [])),\n        \"tags\": \";\".join(t.get(\"name\", \"\") for t in (p.get(\"tags\") or [])[:10]),\n        \"release_date\": p.get(\"releaseDate\", \"\"),\n        \"reviews_rating\": p.get(\"reviewsRating\", \"\"),\n        \"reviews_count\": p.get(\"reviewsCount\", \"\"),\n        \"os\": \";\".join(p.get(\"operatingSystems\") or []),\n        \"collect_time\": now_str(),\n    }\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"GOG 商店目录采集（API 分页）\")\n    parser.add_argument(\"--pages\", type=int, default=15, help=\"采集页数（默认 15 页≈720 条）\")\n    parser.add_argument(\"--start\", type=int, default=1, help=\"起始页码（断点续采）\")\n    parser.add_argument(\"--limit\", type=int, default=48, help=\"每页条数\")\n    args = parser.parse_args()\n\n    fetcher = Fetcher(min_delay=1.0, max_delay=3.0)   # GOG 反爬宽松，1~3 秒足够\n    total = 0\n    path = \"\"\n    for page in range(args.start, args.start + args.pages):\n        url = f\"{API}?limit={args.limit}&countryCode=CN&currencyCode=CNY&page={page}\"\n        resp = fetcher.request(\"GET\", url)\n        data = resp.json()\n        products = data.get(\"products\") or []\n        rows = [parse_product(p) for p in products]\n        path, n = save_csv(rows, FIELDS, \"gog\")\n        append_manifest(\"gog\", url, resp.status_code, len(resp.content), n, f\"page={page}\")\n        total += n\n        print(f\"[GOG] 第 {page} 页：{n} 条（累计 {total}）\")\n        if not products:\n            print(\"[GOG] 本页为空，提前结束\")\n            break\n    print(f\"[GOG] 完成：共 {total} 条 → {path}\")\n\n\nif __name__ == \"__main__\":\n    main()\n", "wegame采集.py": "# -*- coding: utf-8 -*-\n\"\"\"\nWeGame 采集 —— 内部 JSON 接口直采（动态 SPA 的\"接口探测\"路线）\n\n实测（2026-12-14）：三个接口 requests 直连即可，无需登录。\n  ① game_info/filter              榜单列表（start_page 分页）→ 拿 game_id 列表\n  ② game_info/by_game_id          批量详情（名称/类型/分类/发行时间）\n  ③ PriceDesign/GetProductSimple  批量价格（原价/现价/折扣/折扣起止时间）\n\n运行（在项目根目录 game-platform-analysis 下）：\n  python 01_采集器/wegame采集.py               # 默认采 5 页 ≈ 250 条\n  python 01_采集器/wegame采集.py --pages 1     # 1 页（调试）\n  python 01_采集器/wegame采集.py --pages 31    # 全量 ≈ 1507 条\n  python 01_采集器/wegame采集.py --start 5     # 断点续采\n\"\"\"\nimport argparse\nimport os\nimport sys\nimport uuid\n\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nfrom 公共引擎 import Fetcher, save_csv, append_manifest, now_str\n\nAPI_FILTER = \"https://www.wegame.com.cn/api/rail/web/data_filter/game_info/filter\"\nAPI_DETAIL = \"https://www.wegame.com.cn/api/rail/web/data_filter/game_info/by_game_id\"\nAPI_PRICE = \"https://www.wegame.com.cn/api/v1/wegame.rail.game.PriceDesign/GetProductSimple\"\n\n# 反爬：伪装成从商店页面发出的请求\nEXTRA_HEADERS = {\n    \"Content-Type\": \"application/json\",\n    \"Referer\": \"https://www.wegame.com.cn/store/\",\n    \"Origin\": \"https://www.wegame.com.cn\",\n}\n\nFIELDS = [\n    \"game_id\", \"game_name\", \"game_type\", \"top_class\", \"category\",\n    \"publish_time\", \"release_time\",\n    \"origin_price\", \"current_price\", \"discount\", \"discount_off\",\n    \"is_lowest_price\", \"discount_begin_time\", \"discount_end_time\",\n    \"collect_time\",\n]\n\n\ndef fetch_list(fetcher, page, per_page, rank=\"best_seller\"):\n    \"\"\"① 榜单分页：拿游戏 id 列表（分数榜 top 起）\"\"\"\n    body = {\n        \"property\": [], \"rank_name\": rank, \"sort_by_asc\": False, \"filters\": [],\n        \"keyword\": \"\", \"search_field\": [], \"tags\": [], \"stamp\": {}, \"response_format\": 0,\n        \"start_page\": page, \"items_per_pager\": per_page,\n        \"search_type\": 0, \"price_range\": [0, 1000000], \"not_owned_games\": False,\n    }\n    resp = fetcher.request(\"POST\", API_FILTER, extra_headers=EXTRA_HEADERS, json=body)\n    data = resp.json()\n    return [it[\"game_id\"] for it in data.get(\"items\", [])], data.get(\"total_items\"), resp\n\n\ndef fetch_details(fetcher, game_ids):\n    \"\"\"② 批量详情（名称/类型/分类/发行时间）\"\"\"\n    body = {\n        \"game_ids\": game_ids,\n        \"filters\": [\"game_id\", \"game_name\", \"game_type\", \"top_class\", \"3rd_class\",\n                    \"category\", \"publish_time\", \"release_time\"],\n    }\n    resp = fetcher.request(\"POST\", API_DETAIL, extra_headers=EXTRA_HEADERS, json=body)\n    return {it[\"game_id\"]: it for it in resp.json().get(\"items\", [])}, resp\n\n\ndef fetch_prices(fetcher, game_ids):\n    \"\"\"③ 批量价格：discount_begin_time / discount_end_time 是折扣节奏分析的关键字段\"\"\"\n    body = {\n        \"stamp\": {\n            \"session_id\": {\"guid\": str(uuid.uuid4())},   # 匿名会话 id 即可，不需要登录\n            \"credential\": {},\n            \"agent_client_language\": \"zh_CN\",\n        },\n        \"commodity_list\": [{\"game_id\": g, \"product_id\": \"0\"} for g in game_ids],\n    }\n    resp = fetcher.request(\"POST\", API_PRICE, extra_headers=EXTRA_HEADERS, json=body)\n    return {c[\"game_id\"]: c for c in resp.json().get(\"commodity_list\", [])}, resp\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"WeGame 商店采集（接口直采）\")\n    parser.add_argument(\"--pages\", type=int, default=5, help=\"榜单页数（默认 5 页；全集约 1507 款）\")\n    parser.add_argument(\"--per-page\", type=int, default=50, help=\"每页条数\")\n    parser.add_argument(\"--start\", type=int, default=0, help=\"起始页（断点续采）\")\n    parser.add_argument(\"--rank\", default=\"best_seller\",\n                        help=\"榜单名：best_seller / week_most_follower 等（不同榜单输出独立文件）\")\n    args = parser.parse_args()\n\n    # best_seller 保持主文件 wegame_原始.csv；其他榜单独立文件防混\n    source = \"wegame\" if args.rank == \"best_seller\" else f\"wegame_{args.rank}\"\n    fetcher = Fetcher(min_delay=1.0, max_delay=2.5)\n    total = 0\n    path = \"\"\n    for page in range(args.start, args.start + args.pages):\n        ids, total_items, resp = fetch_list(fetcher, page, args.per_page, args.rank)\n        append_manifest(source, API_FILTER, resp.status_code, len(resp.content),\n                        len(ids), f\"page={page} rank={args.rank} total_items={total_items}\")\n        if not ids:\n            print(\"[WeGame] 本页为空，提前结束\")\n            break\n        details, _ = fetch_details(fetcher, ids)\n        prices, _ = fetch_prices(fetcher, ids)\n        rows = []\n        for gid in ids:\n            d = details.get(gid) or {}\n            pr = prices.get(gid) or {}\n            rows.append({\n                \"game_id\": gid,\n                \"game_name\": d.get(\"game_name\", \"\"),\n                \"game_type\": d.get(\"game_type\", \"\"),\n                \"top_class\": d.get(\"top_class\", \"\"),\n                \"category\": d.get(\"category\", \"\"),\n                \"publish_time\": d.get(\"publish_time\", \"\"),\n                \"release_time\": d.get(\"release_time\", \"\"),\n                \"origin_price\": pr.get(\"origin_price\", \"\"),\n                \"current_price\": pr.get(\"current_price\", \"\"),\n                \"discount\": pr.get(\"discount\", \"\"),\n                \"discount_off\": pr.get(\"discount_off\", \"\"),\n                \"is_lowest_price\": pr.get(\"is_lowest_price\", \"\"),\n                \"discount_begin_time\": pr.get(\"discount_begin_time\", \"\"),\n                \"discount_end_time\": pr.get(\"discount_end_time\", \"\"),\n                \"collect_time\": now_str(),\n            })\n        path, n = save_csv(rows, FIELDS, source)\n        total += n\n        print(f\"[WeGame] {args.rank} 第 {page} 页：{n} 条（累计 {total}，全集 {total_items}）\")\n    print(f\"[WeGame] 完成：共 {total} 条 → {path}\")\n\n\nif __name__ == \"__main__\":\n    main()\n", "epic采集.py": "# -*- coding: utf-8 -*-\n\"\"\"\nEpic 采集 —— Selenium 动态页面（对应要求 #5 的 Selenium 考点）\n\n为什么必须用 Selenium：Epic 商店对 requests 直连返回 403（实测 2026-12-14），\n真实浏览器渲染后才能拿到商品卡片。\n\n解析要点（实测结构）：\n  <a href=\"/p/xxx\"><h2>标题<\/h2><\/a> —— 价格不在链接里！\n  每张卡片的完整信息（标题/类型/独家/折扣/原价/现价）在链接的祖先容器 innerText 里，\n  需要向上找 2~6 层，找到含 ¥ 或 \"免费\" 的容器，再按行切分。\n\n  实测容器文本示例：\n    木槌骑士：命运冰球 / 基础游戏 / -25% / ¥40.00* / ¥30.00   （带折扣：原价*，现价最后）\n    Be a CEO / 基础游戏 / ¥78.00                               （无折扣：唯一价格即现价）\n\n运行（在项目根目录 game-platform-analysis 下）：\n  python 01_采集器/epic采集.py               # 有头模式（答辩演示用）\n  python 01_采集器/epic采集.py --headless    # 无头模式（后台批量跑）\n  python 01_采集器/epic采集.py --target 100  # 目标条数（默认 400）\n\"\"\"\nimport argparse\nimport os\nimport re\nimport sys\nimport time\n\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nfrom 公共引擎 import save_csv, append_manifest, now_str\n\nfrom selenium import webdriver\nfrom selenium.webdriver.chrome.options import Options\nfrom selenium.webdriver.chrome.service import Service\nfrom selenium.webdriver.common.by import By\n\nBROWSE_URL = \"https://store.epicgames.com/zh-CN/browse\"\n\nFIELDS = [\n    \"title\", \"product_type\", \"is_epic_origin\",\n    \"discount_percent\", \"price_original\", \"price_final\",\n    \"is_free\", \"url\", \"collect_time\",\n]\n\nPRODUCT_TYPES = (\"基础游戏\", \"附加内容\", \"游戏\", \"DLC\")\n\n\ndef build_driver(headless=False, chrome_binary=\"\", driver_path=\"\"):\n    \"\"\"反爬：去自动化特征 + 隐藏 webdriver 标记\n\n    本地：不传路径，Selenium 自动找本机 Chrome。\n    服务器：传 --chrome-binary / --driver-path 指向 /opt/chrome-testing/ 下的二进制。\n    注意：服务器上用 --headless 会被 Cloudflare 识别拦截（实测），必须用\n          xvfb-run 包一层跑\"有头\"模式：\n          xvfb-run -a python3 01_采集器/epic采集.py --chrome-binary ... --driver-path ...\n    \"\"\"\n    opts = Options()\n    opts.add_argument(\"--lang=zh-CN\")\n    opts.add_argument(\"--no-sandbox\")              # 服务器 root/无特权环境必需\n    opts.add_argument(\"--disable-dev-shm-usage\")   # 服务器 /dev/shm 小时防崩\n    opts.add_argument(\"--disable-blink-features=AutomationControlled\")\n    opts.add_experimental_option(\"excludeSwitches\", [\"enable-automation\"])\n    opts.add_experimental_option(\"useAutomationExtension\", False)\n    opts.add_argument(\"--window-size=1400,1000\")\n    if chrome_binary:\n        opts.binary_location = chrome_binary\n    if headless:\n        opts.add_argument(\"--headless=new\")\n    if driver_path:\n        driver = webdriver.Chrome(options=opts, service=Service(driver_path))\n    else:\n        driver = webdriver.Chrome(options=opts)\n    # 隐藏 navigator.webdriver 标记（Epic 有反自动化检测）\n    driver.execute_cdp_cmd(\"Page.addScriptToEvaluateOnNewDocument\", {\n        \"source\": \"Object.defineProperty(navigator, 'webdriver', {get: () => undefined})\"\n    })\n    return driver\n\n\ndef load_cards(driver, target, max_idle_rounds=6):\n    \"\"\"打开浏览页并滚动加载，直到达标或连续多轮无新卡片\"\"\"\n    driver.get(BROWSE_URL)\n    # 等反爬挑战清除 + 首屏卡片出现：轮询最多 45 秒（进程加载耗时会波动，固定 sleep 不够稳）\n    for _ in range(18):\n        if driver.find_elements(By.CSS_SELECTOR, 'a[href*=\"/p/\"]'):\n            break\n        time.sleep(2.5)\n    time.sleep(2)\n    idle = 0\n    count = 0\n    while True:\n        cards = driver.find_elements(By.CSS_SELECTOR, 'a[href*=\"/p/\"]')\n        n = len(cards)\n        if n >= target:\n            break\n        if n == count:\n            idle += 1\n            if idle >= max_idle_rounds:\n                break                    # 连续 6 轮（约 15 秒）无新卡片，放弃\n        else:\n            idle = 0\n            count = n\n        if cards:                        # 空页（反爬挑战未过/被拦）时不能 scrollIntoView\n            driver.execute_script(\"arguments[0].scrollIntoView({block:'end'});\", cards[-1])\n        time.sleep(2.5)\n    return driver.find_elements(By.CSS_SELECTOR, 'a[href*=\"/p/\"]')\n\n\ndef parse_card(a):\n    \"\"\"解析一张卡片：向上找含价格的祖先容器，按行切分字段\"\"\"\n    el = a\n    container = None\n    for _ in range(6):\n        el = el.find_element(By.XPATH, \"..\")\n        txt = el.text\n        if (\"¥\" in txt or \"免费\" in txt) and len(txt) < 150:\n            container = el\n            break\n    if container is None:\n        return None\n    lines = [ln.strip() for ln in container.text.split(\"\\n\") if ln.strip()]\n    if not lines:\n        return None\n\n    title = lines[0]\n    product_type = next((ln for ln in lines if ln in PRODUCT_TYPES), \"\")\n    is_epic_origin = 1 if \"Epic 始发\" in lines else 0\n\n    discount = \"\"\n    for ln in lines:\n        m = re.match(r\"-\\s*(\\d+)\\s*%\", ln)\n        if m:\n            discount = m.group(1)\n            break\n\n    prices = [ln for ln in lines if \"¥\" in ln]\n    price_final = \"\"\n    price_original = \"\"\n    is_free = 0\n    if \"免费\" in lines:\n        is_free = 1\n        price_final = \"0\"\n    elif prices:\n        price_final = prices[-1].replace(\"*\", \"\").strip()      # 最后一个价格 = 现价\n        if len(prices) >= 2:\n            price_original = prices[0].replace(\"*\", \"\").strip()  # 带 * 的原价\n    return {\n        \"title\": title,\n        \"product_type\": product_type,\n        \"is_epic_origin\": is_epic_origin,\n        \"discount_percent\": discount,\n        \"price_original\": price_original,\n        \"price_final\": price_final,\n        \"is_free\": is_free,\n        \"url\": a.get_attribute(\"href\"),\n        \"collect_time\": now_str(),\n    }\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Epic 商店采集（Selenium 动态页面）\")\n    parser.add_argument(\"--target\", type=int, default=400, help=\"目标条数\")\n    parser.add_argument(\"--headless\", action=\"store_true\", help=\"无头模式（服务器上会被反爬拦，用 xvfb 代替）\")\n    parser.add_argument(\"--chrome-binary\", default=\"\", help=\"Chrome 可执行文件路径（服务器用）\")\n    parser.add_argument(\"--driver-path\", default=\"\", help=\"chromedriver 路径（服务器用）\")\n    args = parser.parse_args()\n\n    t0 = time.time()\n    driver = build_driver(args.headless, args.chrome_binary, args.driver_path)\n    try:\n        cards = load_cards(driver, args.target)\n        print(f\"[Epic] 页面加载 {time.time() - t0:.0f}s，卡片 {len(cards)} 个\")\n        rows = []\n        seen = set()\n        for a in cards:\n            if args.target and len(rows) >= args.target:\n                break\n            try:\n                row = parse_card(a)\n            except Exception:\n                continue\n            if not row or not row[\"title\"]:\n                continue\n            key = (row[\"title\"], row[\"url\"])\n            if key in seen:\n                continue\n            seen.add(key)\n            rows.append(row)\n        path, n = save_csv(rows, FIELDS, \"epic\")\n        append_manifest(\"epic\", BROWSE_URL, 200, 0, n, f\"selenium cards={len(cards)}\")\n        print(f\"[Epic] 解析 {n} 条 → {path}\")\n    finally:\n        driver.quit()\n\n\nif __name__ == \"__main__\":\n    main()\n"}</script>
+<script type="application/json" id="scriptExtras">{"公共引擎.py": [{"a": 30, "b": 41, "notes": [[31, "①", "UA 池：每次请求随机挑一个浏览器标识"], [40, "②", "长退避重试表 5/15/30/60/120 秒"]]}, {"a": 53, "b": 76, "notes": [[55, "①", "每次请求前随机延时 1~3 秒"], [57, "②", "随机 UA"], [65, "③", "失败重试循环，最多 5 次"], [74, "④", "按退避表等待，超长封顶最后一档"]]}, {"a": 83, "b": 111, "notes": [[83, "①", "save_csv：原始 CSV 原样写入，不改值"], [99, "②", "append_manifest：向采集记录.jsonl 追加一行血缘"]]}], "健康检查.py": [{"a": 15, "b": 37, "notes": [[15, "①", "四源原始文件名映射"], [32, "②", "不断刷新最新 collect_time"], [36, "③", "统计今天已经采到的小时数"]]}, {"a": 39, "b": 48, "notes": [[40, "①", "只统计 steam 今日采集格"], [47, "②", "小时去重后排序"], [48, "③", "today_hours 数组输出"]]}, {"a": 50, "b": 66, "notes": [[51, "①", "读 采集记录.jsonl"], [61, "②", "status != 200 记为失败"], [64, "③", "只保留最近 3 条失败"], [66, "④", "整包作为 JSON 一行打印"]]}], "帧时间轴.py": [{"a": 16, "b": 25, "notes": [[19, "①", "glob 遍历 dt=*/hour=* 目录"], [23, "②", "目录存在 = 该小时真实采到"]]}, {"a": 27, "b": 37, "notes": [[28, "①", "采集课 CSV 的 collect_time 作为第二证据"], [35, "②", "按日期 + 小时归档"]]}, {"a": 33, "b": 39, "notes": [[35, "①", "用 collect_time 补全时间轴"], [39, "②", "输出 {日期: [小时...]} JSON"]]}], "整理历史快照.py": [{"a": 26, "b": 38, "notes": [[27, "①", "glob 找到全部 raw.json 快照"], [31, "②", "从路径解析 dt 与 hour"], [36, "③", "解析失败跳过，不中断整体"]]}, {"a": 39, "b": 51, "notes": [[39, "①", "读取 store_items 数组"], [44, "②", "appid / name 等基础字段"], [47, "③", "价格字段保留接口原值"]]}, {"a": 53, "b": 65, "notes": [[57, "①", "写 utf-8-sig 编码 CSV"], [63, "②", "统计不同 dt + hour 的有效帧数"], [64, "③", "打印输出行数与帧数"]]}], "更新弥补数据.py": [{"a": 25, "b": 41, "notes": [[25, "①", "云服务器地址"], [35, "②", "扩源可选文件清单"], [40, "③", "服务器远程目录"]]}, {"a": 64, "b": 82, "notes": [[64, "①", "scan_sources：交付前检查入口"], [67, "②", "遍历四源 + 扩源文件"], [81, "③", "返回 行数 / 最新时间 / 覆盖天数"]]}, {"a": 113, "b": 130, "notes": [[113, "①", "fill_missing：时间轴重建 + 前向结转"], [119, "②", "按小时生成完整时间轴"], [125, "③", "ffill 前向结转"], [126, "④", "was_filled 标出哪些格是补的"]]}], "数据维护台.py": [{"a": 27, "b": 45, "notes": [[27, "①", "服务器地址与本地目录"], [36, "②", "四源文件清单"], [44, "③", "健康检查脚本在服务器上的路径"]]}, {"a": 622, "b": 655, "notes": [[622, "①", "「仅检查状态」入口"], [628, "②", "后台线程执行，不卡界面"], [643, "③", "SSH 查连接、最新采集时间、总行数"], [654, "④", "结果通过队列回传 UI"]]}, {"a": 761, "b": 780, "notes": [[767, "①", "_manual_collect：手动补采流程"], [770, "②", "SSH 触发 steam采集.py --force"], [777, "③", "补采完成后刷新健康面板"]]}], "steam采集.py": [{"a": 27, "b": 42, "notes": [[27, "①", "热榜接口：Top100 与在线人数"], [28, "②", "商店批量详情接口"], [40, "③", "ccu / peak_ccu 由热榜带来"], [41, "④", "最后一列 collect_time"]]}, {"a": 162, "b": 199, "notes": [[163, "①", "本小时已成功则跳过（幂等）"], [173, "②", "先拉热榜"], [176, "③", "拿 appid + 在线 + 峰值"], [188, "④", "100 款一批查详情"], [190, "⑤", "单批失败不影响其他批"]]}, {"a": 30, "b": 42, "notes": [[31, "①", "appid / 名称 / 开发商 / 发行商"], [33, "②", "价格字段单位是「分」"], [36, "③", "好评率与评价数"], [39, "④", "success=15 表示国区不可用"]]}], "steam扩源采集.py": [{"a": 26, "b": 38, "notes": [[26, "①", "商店批量接口"], [27, "②", "新闻动态接口"], [28, "③", "新品榜接口"], [31, "④", "四区 + 各自币种"]]}, {"a": 78, "b": 95, "notes": [[78, "①", "section_regions：多区价格"], [82, "②", "遍历 CN / US / TR / AR"], [85, "③", "按区请求商店详情"], [90, "④", "每行带 region + 价格"]]}, {"a": 222, "b": 241, "notes": [[222, "①", "section_top：新品榜原始 JSON"], [226, "②", "直接落盘原始响应"], [238, "③", "--limit 取最近一轮前 N 款"], [240, "④", "--section 可分模块单独跑"]]}], "促销日历采集.py": [{"a": 19, "b": 30, "notes": [[19, "①", "Steamworks 官方 upcoming_events 页面"], [25, "②", "6 列输出字段"], [27, "③", "英文月份正则"]]}, {"a": 33, "b": 44, "notes": [[33, "①", "parse_nav：从导航页提活动链接"], [35, "②", "只匹配活动详情链接"], [40, "③", "只保留 Sale / Fest 名称"]]}, {"a": 56, "b": 61, "notes": [[56, "①", "parse_detail_dates：详情页抓完整日期"], [58, "②", "正则找带年份的日期"], [59, "③", "去重后按日期排序"]]}], "gog采集.py": [{"a": 21, "b": 30, "notes": [[21, "①", "GOG catalog 接口地址"], [24, "②", "17 列原始字段"]]}, {"a": 68, "b": 80, "notes": [[68, "①", "逐页请求循环"], [69, "②", "CN 区 + CNY + limit=48"], [74, "③", "save_csv 落盘"], [75, "④", "append_manifest 记血缘"]]}, {"a": 33, "b": 55, "notes": [[33, "①", "parse_product：一条 JSON 摊成一行"], [35, "②", "价格与币种取自 finalMoney"], [42, "③", "价格保留原值，如 ¥31"], [54, "④", "采集时间戳"]]}], "wegame采集.py": [{"a": 24, "b": 33, "notes": [[24, "①", "榜单列表接口"], [25, "②", "批量详情接口"], [26, "③", "价格折扣接口"], [29, "④", "伪装成商店页面发出的请求"]]}, {"a": 96, "b": 120, "notes": [[97, "①", "先拉榜单列表"], [103, "②", "批量查详情"], [104, "③", "再查价格折扣"], [109, "④", "合并成一行原始记录"]]}, {"a": 35, "b": 41, "notes": [[35, "①", "15 列原始字段"], [38, "②", "价格 / 折扣 / 折扣时间"], [40, "③", "collect_time"]]}], "epic采集.py": [{"a": 47, "b": 76, "notes": [[56, "①", "Options 浏览器启动参数"], [60, "②", "禁用 AutomationControlled"], [61, "③", "去掉自动化提示开关"], [73, "④", "隐藏 navigator.webdriver"]]}, {"a": 159, "b": 190, "notes": [[162, "①", "--headless 在服务器会被拦，改 xvfb"], [168, "②", "build_driver 建浏览器"], [170, "③", "load_cards 滚动加载卡片"], [184, "④", "按标题 + 链接去重"], [188, "⑤", "保存 CSV 并记录血缘"]]}, {"a": 36, "b": 44, "notes": [[36, "①", "Epic 商店 browse 页面"], [38, "②", "输出字段列表"], [44, "③", "只保留基础游戏 / 游戏本体"]]}]}</script>
+<script>
+(function(){
+'use strict';
+
+/* ================= data ================= */
+function escXml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function scriptCover(d,w){
+  var fg=d.fg||'#141414';
+  var maxU=0;
+  for(var i=0;i<d.coverLines.length;i++){
+    var l=d.coverLines[i], u=0;
+    for(var j=0;j<l.length;j++) u += l.charCodeAt(j)>255?1:0.56;
+    if(u>maxU) maxU=u;
+  }
+  var fs=Math.min(106,Math.floor(470/Math.max(1,maxU)));
+  var y0=240;
+  var title='';
+  for(var k=0;k<d.coverLines.length;k++){
+    title+='<text x="46" y="'+Math.round(y0+k*fs*1.02)+'" font-size="'+fs+'" font-weight="800" fill="'+fg+'" font-family="\'Inter Tight\',\'Microsoft YaHei\',\'PingFang SC\',\'Noto Sans SC\',sans-serif">'+escXml(d.coverLines[k])+'</text>';
+  }
+  var yMeta=Math.round(y0+d.coverLines.length*fs*1.02+8);
+  var snip='';
+  var sy=yMeta+92;
+  for(var q=0;q<d.snippet.length;q++){
+    snip+='<text x="46" y="'+(sy+q*36)+'" font-family="\'Consolas\',\'Courier New\',monospace" font-size="20" fill="'+fg+'" opacity=".78">'+escXml(d.snippet[q])+'</text>';
+  }
+  var idx=(d.idx+1<10?'0':'')+(d.idx+1);
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 820">'+
+    '<rect width="600" height="820" fill="'+d.cover+'"/>'+
+    '<rect x="0" y="0" width="600" height="12" fill="'+d.spine+'"/>'+
+    '<text x="46" y="58" font-family="\'Inter Tight\',\'Microsoft YaHei\',sans-serif" font-weight="700" font-size="19" letter-spacing="1.5" fill="'+fg+'" opacity=".88">GAMEPULSE · 数据采集与清洗</text>'+
+    '<text x="554" y="58" text-anchor="end" font-family="\'Consolas\',monospace" font-size="20" fill="'+fg+'" opacity=".55">'+idx+' / 12</text>'+
+    '<text x="330" y="650" font-family="\'Consolas\',monospace" font-size="330" font-weight="700" fill="none" stroke="'+fg+'" stroke-opacity=".15" stroke-width="2">{ }</text>'+
+    title+
+    '<text x="46" y="'+yMeta+'" font-family="\'Consolas\',monospace" font-size="18" letter-spacing="1.2" fill="'+fg+'" opacity=".72">'+escXml(d.cat.toUpperCase()+' · '+d.lang+' · '+d.lines+' LINES')+'</text>'+
+    '<rect x="46" y="'+(yMeta+20)+'" width="64" height="6" fill="'+d.endpaper+'"/>'+
+    '<line x1="46" y1="'+(yMeta+46)+'" x2="554" y2="'+(yMeta+46)+'" stroke="'+fg+'" stroke-opacity=".22"/>'+
+    snip+
+    '<text x="46" y="786" font-family="\'Inter Tight\',\'Microsoft YaHei\',sans-serif" font-weight="600" font-size="18" fill="'+fg+'" opacity=".6">'+escXml(d.file+' · 张飞扬')+'</text>'+
+    '</svg>';
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+var BOOKS = [
+  {title:'公共引擎',file:'公共引擎.py',cat:'公共引擎',lines:82,lang:'Python',place:'服务器',cover:'#ecebe6',spine:'#cfccc4',endpaper:'#1a1a1a',fg:'#141414',coverLines:['公共引擎','.py'],snippet:['def request(url):','  headers + cookie','  retry + backoff','  save csv + jsonl'],note:'采集公共库：统一封装请求头伪装、1~3 秒随机延时、Cookie 会话保持、重试退避（5/15/30/60/120 秒）、CSV 落盘与采集记录.jsonl，四个平台脚本共用。'},
+  {title:'健康检查',file:'健康检查.py',cat:'公共引擎',lines:66,lang:'Python',place:'服务器',cover:'#b9b7b2',spine:'#8f8d88',endpaper:'#141414',fg:'#141414',coverLines:['健康检查','.py'],snippet:['status = check()','today frames','last failures','-> json line'],note:'数据健康检查：输出四源采集状态、今日采集格数、最近失败记录（JSON 一行），由数据维护台通过 SSH 调用并渲染到界面。'},
+  {title:'帧时间轴',file:'帧时间轴.py',cat:'公共引擎',lines:39,lang:'Python',place:'服务器',cover:'#ec3d8c',spine:'#bf2a6c',endpaper:'#ffe066',fg:'#fff8ee',coverLines:['帧时间轴','.py'],snippet:['def timeline():','ods dirs = frames','csv collect_time','missing -> gap'],note:'用真实落盘数据判定每天每小时是否采到帧（逐小时快照目录 + 原始 CSV 的 collect_time），输出时间轴 JSON，缺失即丢帧。'},
+  {title:'整理历史快照',file:'整理历史快照.py',cat:'公共引擎',lines:72,lang:'Python',place:'服务器',cover:'#121212',spine:'#000000',endpaper:'#d7ff3a',fg:'#f5f2e8',coverLines:['整理历史','快照.py'],snippet:['json -> long csv','appid x hour','missing = blank','ready for ffill'],note:'把逐小时 JSON 快照整理成「appid × 小时」长表 CSV：缺失帧显式留空，为折扣节奏分析与前向结转提供完整时间轴。'},
+  {title:'更新弥补数据',file:'更新弥补数据.py',cat:'公共引擎',lines:167,lang:'Python',place:'本地',cover:'#f4f0e6',spine:'#d8d2c3',endpaper:'#d62b20',fg:'#141414',coverLines:['更新弥补','数据.py'],snippet:['sync data','loss check','frame fill','build handoff'],note:'交付链路脚本：同步 → 丢失检查 → 时间轴结转 → 生成交付包，让清洗与后续分析环节直接拿到统一的扩源弥补型数据。'},
+  {title:'数据维护台',file:'数据维护台.py',cat:'公共引擎',lines:686,lang:'Python',place:'本地',cover:'#f5e72d',spine:'#d6c61b',endpaper:'#141414',fg:'#141414',coverLines:['数据维护','台.py'],snippet:['ssh -> server','health panel','trigger crawl','package status'],note:'Windows 站长控制台（GUI）：SSH 查看服务器健康状态、手动触发采集与补采、查看交付包与更新时间，是采集日常运维的入口。'},
+  {title:'steam采集',file:'steam采集.py',cat:'Steam',lines:179,lang:'Python',place:'服务器',cover:'#f26b1d',spine:'#c9520f',endpaper:'#141414',fg:'#141414',coverLines:['steam','采集.py'],snippet:['charts/top100','items batch=100','sleep 1.2s','retry 3'],note:'Steam 官方接口采集：ISteamChartsService 热榜 Top100 + IStoreBrowseService/GetItems 批量详情（100 款/批），限速 1.2 秒、重试 3 次，服务器每 15 分钟幂等补采。'},
+  {title:'steam扩源采集',file:'steam扩源采集.py',cat:'Steam',lines:230,lang:'Python',place:'服务器',cover:'#1d4fd6',spine:'#153ba3',endpaper:'#f4f1ea',fg:'#f4f1ea',coverLines:['steam','扩源采集.py'],snippet:['multi region','news activity','lang + deck','new releases'],note:'Steam 扩源采集：多区价格（CN/US/TR/AR）、更新动态、语言兼容与 Steam Deck 兼容、新品榜六个维度，每日定时执行。'},
+  {title:'促销日历采集',file:'促销日历采集.py',cat:'Steam',lines:75,lang:'Python',place:'服务器',cover:'#f0491f',spine:'#c23612',endpaper:'#141414',fg:'#141414',coverLines:['促销日历','采集.py'],snippet:['steamworks','calendar api','18 promos','dates -> csv'],note:'采集 Steamworks 官方促销活动日历（18 个活动，其中 2 个带明确日期），为三平台促销节奏分析提供背景信息。'},
+  {title:'gog采集',file:'gog采集.py',cat:'GOG',lines:67,lang:'Python',place:'服务器',cover:'#efe6d4',spine:'#1f4fd6',endpaper:'#f26b1d',fg:'#141414',coverLines:['gog','采集.py'],snippet:['catalog page','limit=48','CN · CNY','dedupe games'],note:'GOG catalog 接口分页采集（limit=48），取 CN 区 CNY 目录价格，去重后覆盖 1,419 款在架游戏，每日一次。'},
+  {title:'wegame采集',file:'wegame采集.py',cat:'WeGame',lines:108,lang:'Python',place:'服务器',cover:'#1f4a3a',spine:'#163629',endpaper:'#efe6d4',fg:'#f4f1ea',coverLines:['wegame','采集.py'],snippet:['rank list','batch detail','price + discount','no login'],note:'WeGame 三个接口直采：榜单列表 / 批量详情 / 价格折扣，零登录；榜单前 500 款，另有周关注榜扩源。'},
+  {title:'epic采集',file:'epic采集.py',cat:'Epic',lines:159,lang:'Python',place:'服务器',cover:'#c9b8ee',spine:'#a995d8',endpaper:'#f7d23e',fg:'#141414',coverLines:['epic','采集.py'],snippet:['selenium','scroll load','parse cards','xvfb headless'],note:'Epic 商店 Selenium 动态页采集：真实浏览器滚动加载 + 卡片容器解析，去自动化特征；服务器用 xvfb 无头运行，每日一次。'}
+];
+
+for(var _bi=0;_bi<BOOKS.length;_bi++) BOOKS[_bi].idx=_bi;
+var SCRIPT_PAGES = {
+'公共引擎.py': [
+  {k:'01 · 功能定位',h:'四个采集脚本共用的请求底座',p:'Fetcher 类把「请求—反爬—重试—落盘」封装在一起，四平台脚本只写取数与解析。',ul:['UA 池 4 个浏览器标识随机轮换','每次请求前随机延时 1~3 秒抖动','失败重试最多 5 次，退避 5/15/30/60/120 秒'],code:'from 公共引擎 import Fetcher\nf = Fetcher(min_delay=1.0, max_delay=3.0, retries=5)'},
+  {k:'02 · 一次请求的完整动作',h:'先睡延时，再发请求，非 200 退避重试',p:'request() 每次先睡眠随机时间，拼装请求头后用同一个 requests.Session 发请求；超时支持 (连接 10 秒, 读取 45 秒) 元组。',ul:['请求头：随机 UA + 标准 Accept / Accept-Language','状态码 200 直接返回，否则记录错误并退避重试','调用方可以额外传入 headers 或覆盖 timeout'],bt:'请求流程',bn:'每次先睡随机延时 → 拼请求头 → 同会话发请求 → 非 200 按 5/15/30/60/120 秒退避重试。'},
+  {k:'03 · 落盘与血缘',h:'原始数据原样落盘，每次采集写一行记录',p:'每个源采完立刻写原始 CSV（未清洗原值），同时往采集记录.jsonl 追加一行，保证完整血缘可追溯。',ul:['原始 CSV：02_数据/原始数据/<源>_原始.csv','采集记录字段：URL、状态码、字节数、行数、时间','原始文件永不被清洗改写'],bt:'落盘规范',bn:'原始 CSV 原样落盘 + 采集记录.jsonl 追加 URL、状态码、字节数、行数、时间。'}
+],
+'健康检查.py': [
+  {k:'01 · 功能定位',h:'一句话体检四源采集状态',p:'输出四源采集状态、今日采集格、最近失败记录（JSON 一行），由数据维护台通过 SSH 调用并渲染到界面。',ul:['部署位置：/opt/game-platform/03_分析工具/','只读检查，不改动任何数据','输出 JSON 单行方便 GUI 直接解析'],code:'python3 03_分析工具/健康检查.py'},
+  {k:'02 · 检查哪些内容',h:'看最新时间、今日格数、最近失败',p:'对比每个源的最新采集时间与预期节奏，统计今天已经采到的格数，并回溯最近的失败记录。',ul:['四源最新采集时间','今日采集格数','最近失败 / 异常列表'],bt:'检查内容',bn:'四源最新时间 + 今日采集格数 + 最近失败记录，JSON 一行输出。'},
+  {k:'03 · 和其它工具的关系',h:'维护台的体检入口',p:'数据维护台定时通过 SSH 调用它；发现缺口时可以直接触发补采或更新交付包。',ul:['与 帧时间轴 配合看具体缺口','与 数据维护台 配合做日常运维','只负责报告，不负责修复'],bt:'体检入口',bn:'维护台通过 SSH 调用；发现问题后可一键触发采集或补采。'}
+],
+'帧时间轴.py': [
+  {k:'01 · 功能定位',h:'用真实落盘数据判定每一小时有没有采到',p:'不靠日志推断：逐小时快照目录存在即该小时真实采到，缺失即丢帧；再与原始 CSV 的 collect_time 交叉验证。',ul:['快照目录：/opt/steam_warehouse/data/ods/store_items/dt=*/hour=*','CSV collect_time 作为第二证据','输出 {"日期": [小时, ...]} JSON'],code:'python3 03_分析工具/帧时间轴.py'},
+  {k:'02 · 判定规则',h:'目录在 = 采到，目录缺 = 丢帧',p:'遍历每天每小时，把有落盘的帧记进数组，缺失的小时不出现——缺口一目了然。',ul:['真实落盘优先，不靠日志猜','缺失帧显式留空','结果写 JSON 一行供下游读取'],bt:'判定规则',bn:'快照目录存在 = 采到，缺失 = 丢帧；结果输出为按日期分组的小时数组。'},
+  {k:'03 · 下游用途',h:'支撑逐小时快照与缺失帧结转',p:'给「逐小时长表」「缺失帧结转」「折扣节奏分析」提供完整时间轴：168 小时 × 100 款 = 16,800 格。',ul:['真实 8,371 格 + 结转 8,429 格 = 16,800 格','缺口位置可精确回查','结转结果标 filled=1'],bt:'下游用途',bn:'168 小时 × 100 款 = 16,800 格：真实 8,371 / 结转 8,429，缺口可回查。'}
+],
+'整理历史快照.py': [
+  {k:'01 · 功能定位',h:'把逐小时 JSON 快照摊成 appid × 小时长表',p:'读取逐小时采集的 hourly JSON 快照，整理成逐小时长表 CSV，供 pandas 补全时间轴与前向结转。',ul:['输入：hourly JSON 快照','输出：appid × 小时长表 CSV','某 (dt, hour) 无行 = 该帧丢失'],code:'python3 03_分析工具/整理历史快照.py'},
+  {k:'02 · 为什么要长表',h:'一行 = 某小时某游戏的价格状态',p:'长表方便 pandas reindex 补全时间轴、ffill 结转并标记 filled，也让折扣节奏分析有统一输入。',ul:['一行 = 游戏 × 小时','缺失帧显式可见','为前向结转铺路'],bt:'为什么长表',bn:'一行 = 游戏 × 小时；缺失帧显式可见，方便 reindex + ffill。'},
+  {k:'03 · 后续流转',h:'交给缺失帧结转，产出带 filled 的时序表',p:'本地清洗阶段的 缺失帧结转.py 用长表做前向结转 → steam_逐小时_结转.csv，原始数据保持不动。',ul:['原始数据保真、分析侧弥补','结转格标 filled=1','最终交付包里的弥补时序表'],bt:'后续流转',bn:'缺失帧结转.py 前向结转 → steam_逐小时_结转.csv（filled 标记）。'}
+],
+'更新弥补数据.py': [
+  {k:'01 · 功能定位',h:'一条命令刷新整个交付包',p:'交付链路入口：同步 → 丢失检查 → 时间轴结转 → 交付包；数据维护台每次刷新都会调用它。',ul:['同步服务器采集结果到本地','丢失检查、时间轴结转','生成 06_交付/ 统一交付包'],code:'python 更新弥补数据.py'},
+  {k:'02 · 四步流水线',h:'同步 → 检查 → 结转 → 打包',p:'同步把服务器原始文件拉到本地，丢失检查核对覆盖与最新时间，结转重建时间轴并标 filled，最后生成交付包。',ul:['第一步：同步 02_数据/原始数据','第二步：丢失检查','第三步：时间轴结转','第四步：生成 06_交付/'],bt:'四步流水线',bn:'同步 → 丢失检查 → 时间轴结转 → 生成 06_交付/ 交付包。'},
+  {k:'03 · 交付包里有什么',h:'四源原始 + 扩源 + 弥补时序 + 质量检查',p:'交付包含四源原始数据、弥补时序表、销量估算.csv、数据质量检查.md、交付说明.md 与更新记录.json。',ul:['四源原始数据未修改','更新记录写入数据截至时间','下游清洗与分析直接取用'],bt:'交付包内容',bn:'四源原始 + 扩源 + 弥补时序 + 销量估算 + 数据质量检查 + 更新记录。'}
+],
+'数据维护台.py': [
+  {k:'01 · 功能定位',h:'Windows 站长控制台（GUI）',p:'686 行的桌面 GUI：SSH 查看服务器健康状态、手动触发采集与补采、查看交付包与更新时间。',ul:['SSH 调用 健康检查.py','一键触发采集 / 更新弥补','可视化交付包状态'],code:'python 数据维护台.py'},
+  {k:'02 · 界面能做什么',h:'状态面板 + 一键操作 + 日志查看',p:'打开就能看到四源状态、今日采集格、最近失败记录和采集日志；有缺口可以直接点按钮补采。',ul:['四源状态与今日采集格','一键补采 / 更新交付包','交付包时间、大小与质量摘要'],bt:'界面功能',bn:'四源状态 + 今日采集格 + 最近失败 + 一键补采 / 更新交付。'},
+  {k:'03 · 日常运维流程',h:'先体检，再补采，最后更新交付',p:'每天打开维护台 → 看健康检查 → 有缺口触发补采或更新 → 确认交付包 → 通知下游取数。',ul:['第一步：看健康检查','第二步：触发补采 / 更新弥补','第三步：确认交付包并通知下游'],bt:'运维流程',bn:'看健康检查 → 有缺口补采 / 更新 → 确认交付包 → 通知下游。'}
+],
+'steam采集.py': [
+  {k:'01 · 功能定位',h:'热榜 Top100 + 批量商店详情',p:'Steam 官方接口采集：热榜与详情分开拉取，32 帧 × 100 款 = 3,200 行原始快照。',ul:['热榜：ISteamChartsService/GetGamesByConcurrentPlayers','详情：IStoreBrowseService/GetItems 批量查询','100 款/批，20 个业务字段'],code:'python3 01_采集器/steam采集.py --limit 100'},
+  {k:'02 · 每一帧怎么采',h:'先热榜拿 appid，再批量查详情',p:'先取 Top100 的 appid 与在线人数，再按 100 款/批查商店详情；限速 1.2 秒、重试 3 次，每 15 分钟补采一帧。',ul:['热榜返回 appid + CCU','批量详情 100 款 / 批','限速 1.2 秒，重试 3 次','32 帧 × 100 款 = 3,200 行'],bt:'采集流程',bn:'热榜取 appid + CCU → 批量 100 款/批查详情 → 限速 1.2s、重试 3 次。'},
+  {k:'03 · 产出字段',h:'20 列原始字段，原样落盘',p:'原始 CSV 包含 appid、名称、开发商/发行商、价格与折扣、币种、好评率、评价数、发售日、支持平台、CCU 等 20 列。',ul:['价格：原价 / 现价 / 折扣 / 币种','口碑：好评率 + 评价数','写入 02_数据/原始数据/steam_原始.csv'],bt:'产出字段',bn:'20 列：价格与折扣、好评率、评价数、发售日、支持平台、CCU 等。'}
+],
+'steam扩源采集.py': [
+  {k:'01 · 功能定位',h:'六个维度一次补齐',p:'面向分析的扩展采集：多区价格、更新动态、语言兼容、Steam Deck 兼容与新品榜。',ul:['多区价格：CN / US / TR / AR 四区','更新动态：近 30 天新闻活跃度','语言兼容 + Steam Deck 兼容 + 新品榜'],code:'python3 01_采集器/steam扩源采集.py --limit 100'},
+  {k:'02 · 采什么',h:'价格之外的五个分析维度',p:'同一 appid 拉四个区的价格；语言字段看简中支持；更新动态统计新闻发布；新品榜看新鲜度。',ul:['steam_多区价格_原始.csv','steam_语言兼容_原始.csv','steam_更新动态_原始.csv + 新品榜.json'],bt:'采集内容',bn:'多区价格 + 语言兼容 + 更新动态 + Steam Deck + 新品榜。'},
+  {k:'03 · 产出与用途',h:'支撑区域价差、语言与更新活跃度分析',p:'产出 6 张扩源表进入交付包与逐小时快照目录；每日 05:30 定时执行。',ul:['支撑区域价差分析','支撑语言 / Deck 兼容分析','支撑更新活跃度与新品观察'],bt:'产出用途',bn:'6 张扩源表进入交付包与逐小时快照目录；每日 05:30 执行。'}
+],
+'促销日历采集.py': [
+  {k:'01 · 功能定位',h:'Steamworks 官方促销日历',p:'采集官方促销活动与日期，为三平台促销节奏对比提供背景信息。',ul:['18 个官方促销活动','其中 2 个带明确日期','写入 steam_促销日历_原始.csv'],code:'python3 01_采集器/促销日历采集.py'},
+  {k:'02 · 怎么用',h:'活动名称 + 起止日期',p:'列出活动名与起止日期；日期明确的标出来，缺失的只作为背景；每日 06:00 执行。',ul:['活动名 + 起止日期','缺失日期标为未知','与 GOG / Epic 折扣节奏对照'],bt:'采集内容',bn:'活动名 + 起止日期；缺失日期仅作背景；每日 06:00 执行。'},
+  {k:'03 · 产出说明',h:'只当背景，不下强结论',p:'18 个活动中只有 2 个公开了明确日期，所以报告只把它当背景信息，不据此下促销节奏的强结论。',ul:['供大屏「Steam 促销日历」图使用','明确说明数据局限','后续可扩到 GOG / Epic 促销页'],bt:'使用边界',bn:'18 个活动仅 2 个有明确日期：只作背景信息，不下强结论。'}
+],
+'gog采集.py': [
+  {k:'01 · 功能定位',h:'GOG catalog 分页采集',p:'catalog 接口分页抓取（limit=48），CN 区 CNY，去重后 1,419 款，原始快照 1,920 行。',ul:['每页 48 条分页','country=CN，币种 CNY','去重后 1,419 款在架游戏'],code:'python3 01_采集器/gog采集.py --pages 20'},
+  {k:'02 · 分页与字段',h:'逐页请求，按游戏 id 去重',p:'字段含现价 / 原价 / 折扣、开发商、发行商、评分、发售日等 17 列，价格按 ¥ 文本解析。',ul:['每页 48 条，按游戏 id 去重','价格 / 折扣 / 评分 / 发售日','原始快照 1,920 行'],bt:'分页与字段',bn:'limit=48 逐页拉取，按游戏 id 去重；价格解析成人民币。'},
+  {k:'03 · 产出与节奏',h:'GOG 促销力度大，折扣画像靠它',p:'写 gog_原始.csv，每日 04:05 执行；折扣画像与跨平台价差分析都依赖这份数据。',ul:['1,920 行原始快照','每日 04:05 定时','采集记录.jsonl 记状态码与行数'],bt:'产出与节奏',bn:'gog_原始.csv 1,920 行；每日 04:05 执行。'}
+],
+'wegame采集.py': [
+  {k:'01 · 功能定位',h:'三个内部接口直采，零登录',p:'榜单列表 / 批量详情 / 价格折扣 3 个接口直采；榜单前 500 款，原始快照 1,000 行。',ul:['3 个内部 JSON 接口','无需登录','榜单前 500 款 × 2 轮'],code:'python3 01_采集器/wegame采集.py --pages 10'},
+  {k:'02 · 采集步骤',h:'列表 → 批量详情 → 价格折扣',p:'先拿榜单列表（每页分页），再批量查详情，再查价格折扣；支持 --rank week_most_follower 采周关注榜。',ul:['列表分页 --pages','批量详情','价格折扣接口','周关注榜扩源'],bt:'采集步骤',bn:'榜单列表分页 → 批量详情 → 价格折扣；另有周关注榜扩源。'},
+  {k:'03 · 产出与特点',h:'15 列字段，注意 9999 占位价',p:'写 wegame_原始.csv，每日 04:35 执行；免费游戏占比高，9999 占位价在清洗阶段被剔除。',ul:['wegame_原始.csv 1,000 行','价格单位：元','9999 占位价说明'],bt:'产出与特点',bn:'15 列字段；每日 04:35 执行；9999 为占位价，清洗时剔除。'}
+],
+'epic采集.py': [
+  {k:'01 · 功能定位',h:'Selenium 动态页采集',p:'Epic 商店是 React 无限滚动页，必须用真实浏览器滚动加载再解析卡片容器；首屏 76 行。',ul:['Selenium + Chrome','无限滚动加载','参数 --target 40'],code:'xvfb-run -a python3 01_采集器/epic采集.py --target 40'},
+  {k:'02 · 怎么破动态页',h:'真实浏览器 + 去自动化特征',p:'隐藏 webdriver 标记等自动化特征；有头模式用于演示，--headless 批量跑；服务器上用 xvfb 无头运行。',ul:['隐藏 webdriver 特征','有头 / 无头两种模式','卡片容器解析'],bt:'动态页方案',bn:'去自动化特征 + 真实浏览器滚动加载 + 卡片容器解析。'},
+  {k:'03 · 产出与限制',h:'样本较小，结论仅作参考',p:'写 epic_原始.csv，字段 9 列（名称 / 价格 / 折扣 / 发行商等），每日 05:10 执行；快照样本 56 款，仅作参考。',ul:['epic_原始.csv 76 行','每日 05:10 执行','样本较小，结论仅作参考'],bt:'产出与限制',bn:'epic_原始.csv 76 行；每日 05:10 执行；样本较小仅作参考。'}
+]
+};
+var SRC_MAP = JSON.parse(document.getElementById('scriptSources').textContent);
+var EXTRAS_MAP = JSON.parse(document.getElementById('scriptExtras').textContent);
+for(var _bi2=0;_bi2<BOOKS.length;_bi2++){
+  var bd = BOOKS[_bi2];
+  var srcArr = (SRC_MAP[bd.file] || '').split('\n');
+  var base = SCRIPT_PAGES[bd.file] || [{k:'01 · 功能定位',h:bd.title,p:bd.note,ul:[]}];
+  var exs = EXTRAS_MAP[bd.file] || [];
+  var concepts = base.map(function(pg, idx){
+    var ex = exs[idx] || {a:1,b:Math.min(12,srcArr.length),notes:[]};
+    var sub = pg.k.indexOf(' · ')>=0 ? pg.k.split(' · ').slice(1).join(' · ') : pg.k;
+    return {k:'核心概念 0'+(idx+1)+' · '+sub, h:pg.h, p:pg.p, ul:pg.ul||[], a:ex.a, b:ex.b, notes:ex.notes||[], bt:sub, bn:pg.bn||pg.p};
+  });
+  bd.pages = [{k:'01 · 完整代码', h:bd.file+' 完整源码', p:'共 '+srcArr.length+' 行源码，右侧可上下滚动查看；后面 '+concepts.length+' 页讲核心概念，每页标注对应代码行。', full:true, bt:'完整代码', bn:'共 '+srcArr.length+' 行源码 · 右侧查看完整代码'}].concat(concepts);
+}
+
+var TILTS = [-16,12,-8,15,-13,9,-18,11,-6,17,-12,7];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function norm(s){return s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
+
+/* ================= els & sizes ================= */
+var stage=document.getElementById('stage'), copyEl=document.getElementById('copy');
+var tooltip=document.getElementById('tooltip'), toastEl=document.getElementById('toast');
+var panel=document.getElementById('panel'), resultsEl=document.getElementById('results');
+var searchInput=document.getElementById('searchInput'), shelfDrop=document.getElementById('shelfDrop');
+var shelfBtn=document.getElementById('shelfBtn'), shelfCount=document.getElementById('shelfCount');
+var ctaLabel=document.getElementById('ctaLabel');
+
+var W=innerWidth, H=innerHeight, BW=184, BH=244, D=16, MOBILE=false;
+function setSizes(){
+  W=innerWidth; H=innerHeight; MOBILE=W<760;
+  BW=MOBILE?Math.min(W*.30,140):Math.max(130,Math.min(W*.128,230));
+  BH=BW*1.327; D=BW*.085;
+  var root=document.documentElement.style;
+  root.setProperty('--bw',BW.toFixed(2)+'px');
+  root.setProperty('--bh',BH.toFixed(2)+'px');
+  root.setProperty('--d',D.toFixed(2)+'px');
+}
+
+/* ================= state ================= */
+var state={
+  t0:0, time:0,
+  mx:.5,my:.5, px:innerWidth/2,py:innerHeight/2,
+  phase:0, phaseV:0,
+  mode:'orbit', grid:false,
+  focus:-1, focusOpen:false, focusOpenVal:0, focusTimer:0,
+  query:'', cats:{},
+  perm:[0,1,2,3,4,5,6,7,8,9,10,11],
+  activeOrder:[0,1,2,3,4,5,6,7,8,9,10,11],
+  shelf:[], drag:null, spin:null, hovered:null, page:0
+};
+var books=[];
+
+/* ================= ring (superellipse rounded rect, arc-length sampled) ================= */
+var ringPts=[], ringCum=[], ringTotal=1;
+function buildRing(){
+  var rx=(MOBILE?.5:.42)*W, ry=(MOBILE?.42:.43)*H, cx=W*.5, cy=H*.53;
+  var N=720; ringPts=[]; ringCum=[0];
+  for(var k=0;k<N;k++){
+    var a=k/N*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+    var x=cx+Math.sign(ca)*Math.pow(Math.abs(ca),.5)*rx;
+    var y=cy+Math.sign(sa)*Math.pow(Math.abs(sa),.5)*ry;
+    ringPts.push([x,y]);
+    if(k>0){var p=ringPts[k-1]; ringCum.push(ringCum[k-1]+Math.hypot(x-p[0],y-p[1]));}
+  }
+  var p0=ringPts[0], pN=ringPts[N-1];
+  ringTotal=ringCum[N-1]+Math.hypot(p0[0]-pN[0],p0[1]-pN[1]);
+}
+function ringPointAt(u){
+  if(!ringPts.length) buildRing();
+  u=u-Math.floor(u);
+  var d=u*ringTotal, lo=0, hi=ringCum.length-1;
+  while(lo<hi-1){var mid=(lo+hi)>>1; if(ringCum[mid]<=d) lo=mid; else hi=mid;}
+  var a=ringPts[lo], b=ringPts[(lo+1)%ringPts.length];
+  var seg=ringCum[hi]-ringCum[lo]; if(seg<=0) seg=1;
+  var t=(d-ringCum[lo])/seg;
+  return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+}
+
+/* ================= build books ================= */
+function buildBooks(){
+  for(var i=0;i<BOOKS.length;i++){
+    var d=BOOKS[i];
+    var el=document.createElement('div');
+    el.className='book'; el.dataset.i=i;
+    el.style.setProperty('--cover',d.cover);
+    el.style.setProperty('--spine',d.spine);
+    el.style.setProperty('--endpaper',d.endpaper);
+    el.innerHTML=
+      '<div class="b3d">'+
+        '<div class="face front">'+
+          '<div class="cv"><img src="'+scriptCover(d,900)+'" alt="'+esc(d.file)+'" draggable="false"><div class="sheen"></div><div class="hinge"></div></div>'+
+          '<div class="inside"></div>'+
+        '</div>'+
+        '<div class="face page1">'+
+          '<span class="p1-cat">'+esc(d.cat)+'</span>'+
+          '<span class="p1-title">'+esc(d.title)+'</span>'+
+          '<span class="p1-note">'+esc(d.note)+'</span>'+
+          '<span class="p1-foot"><b>张飞扬</b><i>'+d.lines+' 行</i></span>'+
+        '</div>'+
+        '<div class="face back"></div>'+
+        '<div class="face spine"></div>'+
+        '<div class="face fore"></div>'+
+        '<div class="face top"></div>'+
+        '<div class="face bottom"></div>'+
+      '</div>';
+    var img=el.querySelector('.cv img');
+    (function(im){ im.addEventListener('error',function(){ im.style.display='none'; }); })(img);
+    stage.appendChild(el);
+
+    var sh=document.createElement('div'); sh.className='bshadow'; stage.appendChild(sh);
+
+    var seed=Math.sin(i*91.7)*.5+.5;
+    var b={i:i,d:d,el:el,shadow:sh,img:img,baseTilt:TILTS[i],seed:seed,released:false,hover:false,dragging:false,
+      p:{x:W*.5,y:H*.44,z:-80,rx:0,ry:0,rz:TILTS[i],s:.15,o:0,open:0},
+      v:{x:0,y:0,z:0,rx:0,ry:0,rz:0,s:0,o:0,open:0},
+      target:{x:0,y:0,z:0,rx:0,ry:0,rz:0,s:1,o:1,open:0}};
+    books.push(b);
+  }
+}
+
+/* ================= hover ================= */
+function hitBook(x,y){
+  if(state.focus>=0) return null;
+  var best=null,bz=-1e9;
+  for(var k=0;k<books.length;k++){
+    var b=books[k]; if(state.activeOrder.indexOf(b.i)<0) continue;
+    var s=b.p.s; if(Math.abs(x-b.p.x)<BW*s*.5+4 && Math.abs(y-b.p.y)<BH*s*.5+4 && b.p.z>bz){bz=b.p.z;best=b;}
+  }
+  return best;
+}
+function updateHover(now){
+  var b=null;
+  if(state.focus<0 && !state.drag && !state.spin){
+    var h=hitBook(state.px,state.py);
+    if(h && (now-state.t0)/1000 > .25+h.i*.07) b=h;
+  }
+  for(var k=0;k<books.length;k++){ books[k].hover=(books[k]===b); }
+  state.hovered=b;
+  if(b && !state.drag){
+    tooltip.innerHTML='<b>'+esc(b.d.file)+'</b><i>·</i><span>'+esc(b.d.cat)+'</span>';
+    tooltip.classList.add('show');
+    var tx=Math.min(state.px+18,W-190), ty=Math.min(state.py+18,H-48);
+    tooltip.style.transform='translate3d('+tx+'px,'+ty+'px,0)';
+    stage.style.cursor='grab';
+  }else{
+    tooltip.classList.remove('show');
+    if(!state.drag && !state.spin) stage.style.cursor='default';
+  }
+}
+
+/* ================= targets ================= */
+function computeTargets(now){
+  var elapsed=(now-state.t0)/1000;
+  var active=state.activeOrder, nA=active.length;
+  var cols=MOBILE?3:6;
+  var fsFocus=MOBILE?Math.min(1.35,H*.38/BH):Math.min(1.6,.56*H/BH);
+  var gs=Math.min(.78,.24*H/BH);
+  var colsEff=Math.min(cols,Math.max(1,nA));
+  var rows=Math.max(1,Math.ceil(nA/Math.max(1,colsEff)));
+
+  for(var k=0;k<books.length;k++){
+    var b=books[k], T=b.target, i=b.i;
+    T.x=0;T.y=0;T.z=0;T.rx=0;T.ry=0;T.rz=b.baseTilt;T.s=1;T.o=1;T.open=0;
+
+    var release=.25+i*.07;
+    if(elapsed<release){
+      T.x=W*.5; T.y=H*.44; T.z=-80; T.rx=0; T.ry=0; T.rz=b.baseTilt; T.s=.15; T.o=0; T.open=0;
+      continue;
+    }
+
+    if(state.focus>=0){
+      if(i===state.focus){
+        var tx,ty;
+        if(MOBILE){ tx=Math.min(W*.5+BW*fsFocus*.22, W-BW*fsFocus*.5-8); ty=H*.34; } else { tx=Math.max(BW*fsFocus*1.5+30,.53*W-BW*fsFocus/2-24); ty=.5*H; }
+        T.x=tx+(state.mx-.5)*10; T.y=ty+(state.my-.5)*8; T.z=120; T.rz=0;
+        T.rx=(state.my-.5)*-5; T.ry=-12+(state.mx-.5)*10; T.s=fsFocus; T.o=1;
+        T.open=state.focusOpen?state.focusOpenVal:0;
+      }else{
+        var slot=active.indexOf(i); var u=state.phase/(2*Math.PI)+(slot>=0?slot/Math.max(1,nA):i/BOOKS.length);
+        var rp=ringPointAt(u); var ang=Math.atan2(rp[1]-.5*H,rp[0]-.5*W);
+        T.x=.5*W+Math.cos(ang)*.62*W; T.y=.5*H+Math.sin(ang)*.62*H; T.z=-80;
+        T.rx=0; T.ry=0; T.rz=b.baseTilt*1.4; T.s=.75; T.o=0; T.open=0;
+      }
+      continue;
+    }
+
+    var idx=active.indexOf(i);
+    if(state.mode==='grid'){
+      if(idx<0){
+        var rp2=ringPointAt(state.phase/(2*Math.PI)+i/BOOKS.length);
+        T.x=rp2[0]; T.y=H+1.2*BH; T.z=-60; T.rx=18; T.ry=-22; T.rz=b.baseTilt+26; T.s=.72; T.o=0;
+      }else{
+        var col=idx%colsEff, row=Math.floor(idx/colsEff);
+        var gx=Math.min(BW*gs*1.36,(W*.84)/Math.max(colsEff,1)), gy=BH*gs*1.2;
+        T.x=W*.5+(col-(colsEff-1)/2)*gx+(state.mx-.5)*-8;
+        T.y=H*.66+(row-(rows-1)/2)*gy+(state.my-.5)*-6;
+        T.z=0; T.rx=0; T.ry=(state.mx-.5)*8; T.rz=0; T.s=gs; T.o=1; T.open=0;
+        if(b.hover && !b.dragging && !state.drag && !state.spin){ T.z=40; T.s=gs*1.06; }
+      }
+    }else{
+      if(idx<0){
+        var rp3=ringPointAt(state.phase/(2*Math.PI)+i/BOOKS.length);
+        T.x=rp3[0]; T.y=H+1.2*BH; T.z=-60; T.rx=18; T.ry=-22; T.rz=b.baseTilt+26; T.s=.72; T.o=0;
+      }else{
+        var u2=state.phase/(2*Math.PI)+idx/Math.max(1,nA);
+        var rp4=ringPointAt(u2);
+        var x=rp4[0], y=rp4[1], s=1;
+        var dxc=x-.5*W;
+        if(Math.abs(dxc)<.2*W){ var f=1-Math.abs(dxc)/(.2*W); y-=(.17*H+.35*BH)*f; s*=(1-.25*f); }
+        var depth=.6+b.seed*.8;
+        x+=(state.mx-.5)*-38*depth; y+=(state.my-.5)*-26*depth;
+        y+=Math.sin(state.time*.7+i*1.7)*5;
+        var rz=b.baseTilt+Math.sin(state.time*.5+i*1.3)*2.5;
+        var rx=(state.my-.5)*-16, ry=(state.mx-.5)*22;
+        var ddx=x-state.px, ddy=y-state.py, dist=Math.hypot(ddx,ddy);
+        if(dist>.01 && dist<1.25*BW){ var ff=1-dist/(1.25*BW); x+=ddx/dist*ff*.35*BW; y+=ddy/dist*ff*.35*BW; }
+        var z=0,o=1,open=0;
+        if(b.hover && !b.dragging && !state.drag && !state.spin){ z=70; s*=1.07; rz*=.45; open=.06; }
+        T.x=x; T.y=y; T.z=z; T.rx=rx; T.ry=ry; T.rz=rz; T.s=s; T.o=o; T.open=open;
+      }
+    }
+
+    if(!b.released && elapsed>=release && state.mode==='orbit' && state.focus<0){
+      b.released=true;
+      b.v.x+=(T.x-W*.5)*1.25; b.v.y+=(T.y-H*.44)*1.25; b.v.z+=140;
+      b.v.rz+=(Math.random()-.5)*120;
+    }
+    if(b.dragging){ T.x=state.px; T.y=state.py; T.z=110; T.s=1.1; }
+  }
+}
+
+/* ================= physics ================= */
+var KEYS=['x','y','z','rx','ry','rz','s','o','open'];
+var STIFF={x:120,y:120,z:140,rx:160,ry:160,rz:120,s:170,o:90,open:110};
+var DAMP={x:17,y:17,z:20,rx:18,ry:18,rz:15,s:21,o:19,open:20};
+function integrate(dt){
+  for(var k=0;k<books.length;k++){
+    var b=books[k], p=b.p, v=b.v, t=b.target;
+    if(b.dragging && state.drag){
+      var dg=state.drag;
+      p.x=state.px; p.y=state.py; p.z=110; p.s=1.1;
+      p.rz=b.baseTilt+dg.vx*2.2; p.ry=dg.vx*3; p.rx=-dg.vy*3;
+      v.x=dg.vx*60; v.y=dg.vy*60; v.z=0; v.rz=0; v.ry=0; v.rx=0;
+      var ao=(STIFF.open*(t.open-p.open)-DAMP.open*v.open)*dt; v.open+=ao; p.open+=v.open*dt;
+      var ao2=(STIFF.o*(t.o-p.o)-DAMP.o*v.o)*dt; v.o+=ao2; p.o+=v.o*dt;
+    }else{
+      for(var j=0;j<KEYS.length;j++){
+        var key=KEYS[j];
+        var a=(STIFF[key]*(t[key]-p[key])-DAMP[key]*v[key])*dt;
+        v[key]+=a; p[key]+=v[key]*dt;
+      }
+    }
+    if(p.s<.05) p.s=.05;
+    if(p.open<-.02) p.open=-.02;
+    if(p.open>1) p.open=1;
+  }
+}
+
+/* ================= render ================= */
+function render(){
+  var gx=((state.mx-.5)*90).toFixed(1)+'%';
+  for(var k=0;k<books.length;k++){
+    var b=books[k], p=b.p;
+    b.el.style.transform='translate3d('+(p.x-BW/2).toFixed(2)+'px,'+(p.y-BH/2).toFixed(2)+'px,'+p.z.toFixed(2)+'px) rotateZ('+p.rz.toFixed(2)+'deg) rotateX('+p.rx.toFixed(2)+'deg) rotateY('+p.ry.toFixed(2)+'deg) scale('+p.s.toFixed(3)+')';
+    var o=Math.max(0,Math.min(1,p.o));
+    b.el.style.opacity=o.toFixed(3);
+    b.el.style.setProperty('--open',Math.max(0,p.open).toFixed(3));
+    b.el.style.setProperty('--gx',gx);
+    b.el.style.zIndex=String(500+Math.round(p.z*2));
+    var lift=Math.max(0,p.z);
+    var sc=p.s*(1-Math.min(lift,160)/380);
+    var sy=p.y+BH*p.s*.58+lift*.18;
+    b.shadow.style.transform='translate3d('+(p.x-BW*.5).toFixed(1)+'px,'+(sy-BH*.04).toFixed(1)+'px,0) scale('+sc.toFixed(3)+')';
+    b.shadow.style.opacity=Math.max(0,Math.min(1,o*(1-Math.min(lift,170)/230)*.95)).toFixed(2);
+  }
+}
+
+/* ================= loop ================= */
+var last=0;
+function frame(now){
+  if(!last) last=now;
+  var dt=(now-last)/1000; last=now;
+  if(dt>.033) dt=.033; if(dt<=0) dt=.016;
+  state.time=now/1000;
+
+  updateHover(now);
+  if(state.focus<0){
+    state.phase+=.035*dt+state.phaseV;
+    state.phaseV*=.93;
+  }
+  computeTargets(now);
+  var sub=4, sdt=dt/sub;
+  for(var s=0;s<sub;s++) integrate(sdt);
+  render();
+  requestAnimationFrame(frame);
+}
+
+/* ================= toast ================= */
+var toastTimer=0;
+function showToast(msg){
+  toastEl.textContent=msg; toastEl.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){toastEl.classList.remove('show');},1800);
+}
+
+/* ================= mode / filter ================= */
+function setMode(m){
+  if(m===state.mode) return;
+  state.mode=m; state.grid=(m==='grid');
+  document.body.classList.toggle('grid',state.grid);
+  var btns=document.querySelectorAll('.switch button');
+  for(var i=0;i<btns.length;i++) btns[i].classList.toggle('on',btns[i].dataset.mode===m);
+  ctaLabel.textContent=state.grid?'回到轨道':'查看全部脚本';
+  for(var k=0;k<books.length;k++){
+    books[k].v.rz+=(Math.random()-.5)*260;
+    books[k].v.z+=140+Math.random()*260;
+  }
+}
+function matches(i){
+  var d=BOOKS[i], q=norm(state.query);
+  if(q && !(norm(d.file).indexOf(q)>=0 || norm(d.title).indexOf(q)>=0 || norm(d.cat).indexOf(q)>=0 || norm(d.note).indexOf(q)>=0 || norm(d.lang).indexOf(q)>=0)) return false;
+  var cats=state.cats, any=false;
+  for(var c in cats){ if(cats[c]){ any=true; if(c===d.cat) return true; } }
+  if(any) return false;
+  return true;
+}
+function updateActive(){
+  state.activeOrder=state.perm.filter(matches);
+}
+
+/* ================= focus ================= */
+function renderBookPage(b, idx, anim){
+  var d=b.d, pgs=d.pages||[], pg=pgs[idx]||pgs[0], is0=(idx===0);
+  var el=b.el.querySelector('.face.page1'); if(!el) return;
+  el.innerHTML='<span class="p1-cat">'+esc(is0?d.cat:pg.k)+'</span>'+
+    '<span class="p1-title">'+esc(is0?d.title:(pg.bt||d.title))+'</span>'+
+    '<span class="p1-note">'+esc(is0?d.note:(pg.bn||pg.p))+'</span>'+
+    '<span class="p1-foot"><b>'+esc(is0?'张飞扬':'第 '+(idx+1)+' 页')+'</b><i>'+esc(is0?d.lines+' 行':d.file)+'</i></span>';
+  if(anim){ el.classList.remove('turn'); void el.offsetWidth; el.classList.add('turn'); }
+}
+function renderPage(){
+  if(state.focus<0) return;
+  var d=BOOKS[state.focus], pgs=d.pages||[];
+  if(state.page<0 || state.page>=pgs.length) state.page=0;
+  var pg=pgs[state.page];
+  var box=document.getElementById('pPage'); if(!box) return;
+  var html='<div class="pg-top"><span class="pg-k">'+esc(pg.k)+'</span><span class="pg-n">'+(state.page+1)+' / '+pgs.length+'</span></div>';
+  var srcLines=(SRC_MAP[d.file]||'').split('\n');
+  if(pg.full){
+    var out='';
+    for(var li=0;li<srcLines.length;li++){
+      out+='<span class="cl"><i>'+(li+1)+'</i>'+esc(srcLines[li])+'</span>\n';
+    }
+    html+='<h3 class="pg-h">'+esc(pg.h)+'</h3><p class="pg-p">'+esc(pg.p)+'</p><pre class="pg-code full">'+out+'</pre>';
+  }else{
+    var notes=pg.notes||[], mark={};
+    for(var ni=0;ni<notes.length;ni++){ mark[notes[ni][0]]=notes[ni][1]; }
+    var ul='';
+    if(pg.ul && pg.ul.length){ ul='<ul class="pg-ul">'+pg.ul.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'; }
+    var notesHtml='';
+    if(notes.length){
+      notesHtml='<div class="pg-notes">'+notes.map(function(n){return '<div><b>'+esc(n[1])+'</b><span>'+esc(n[2])+'</span></div>';}).join('')+'</div>';
+    }
+    var a=pg.a||1, b=Math.min(pg.b||a+8, srcLines.length);
+    var out2='';
+    for(var ln=a; ln<=b; ln++){
+      var mk=mark[ln];
+      out2+='<span class="cl'+(mk?' hl':'')+'"><i>'+ln+'</i>'+(mk?'<b class="mk">'+esc(mk)+'</b>':'')+esc(srcLines[ln-1]||'')+'</span>\n';
+    }
+    html+='<h3 class="pg-h">'+esc(pg.h)+'</h3><p class="pg-p">'+esc(pg.p)+'</p>'+ul+notesHtml+
+      '<div class="pg-code-label">对应代码 · 第 '+a+'–'+b+' 行（标注在高亮行）</div><pre class="pg-code excerpt">'+out2+'</pre>';
+  }
+  box.innerHTML=html;
+  box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
+  var dots=document.getElementById('pgDots');
+  if(dots){
+    dots.innerHTML=pgs.map(function(_,k){return '<button data-p="'+k+'" class="'+(k===state.page?'on':'')+'">'+(k+1)+'</button>';}).join('');
+    var dbs=dots.querySelectorAll('button');
+    for(var k=0;k<dbs.length;k++){ (function(db){ db.addEventListener('click',function(){ setPage(+db.dataset.p); }); })(dbs[k]); }
+  }
+}
+function setPage(n){
+  if(state.focus<0) return;
+  var d=BOOKS[state.focus], pgs=d.pages||[], len=pgs.length;
+  n=((n%len)+len)%len;
+  if(n===state.page) return;
+  state.page=n;
+  renderPage();
+  renderBookPage(books[state.focus], n, true);
+  if(!state.focusOpen){ state.focusOpen=true; state.focusOpenVal=.92; }
+  var rb=document.getElementById('readBtn'); if(rb) rb.textContent='合上内页';
+}
+function updateReadBtn(){
+  var rb=document.getElementById('readBtn'); if(rb) rb.textContent=(state.focusOpen && state.focusOpenVal>.5)?'合上内页':'翻开看看';
+}
+function fillPanel(i){
+  var d=BOOKS[i];
+  state.page=0;
+  panel.innerHTML=
+    '<div class="p-meta">'+esc(d.cat)+' · '+esc(d.lang)+'</div>'+
+    '<h2 class="p-title">'+esc(d.file)+'</h2>'+
+    '<p class="p-author">张飞扬 · 爬虫开发（数据采集）</p>'+
+    '<div class="p-info"><span><b>'+d.lines+'</b> 行代码</span><span>语言 <b>'+esc(d.lang)+'</b></span><span>运行位置 <b>'+esc(d.place)+'</b></span></div>'+
+    '<div class="p-page" id="pPage"></div>'+
+    '<div class="p-pnav" id="pPnav"><button id="pgPrev">← 上一页</button><div class="pg-dots" id="pgDots"></div><button id="pgNext">下一页 →</button></div>'+
+    '<div class="p-actions"><button class="btn-black" id="readBtn">翻开看看</button><button class="btn-outline" id="shelfAdd">收藏脚本</button></div>';
+  for(var k=0;k<panel.children.length;k++) panel.children[k].style.setProperty('--i',k);
+  var readBtn=document.getElementById('readBtn');
+  readBtn.addEventListener('click',function(){
+    if(state.focus<0) return;
+    state.focusOpen=true;
+    state.focusOpenVal=state.focusOpenVal>.5?.05:.92;
+    updateReadBtn();
+  });
+  document.getElementById('pgPrev').addEventListener('click',function(){ setPage(state.page-1); });
+  document.getElementById('pgNext').addEventListener('click',function(){ setPage(state.page+1); });
+  var addBtn=document.getElementById('shelfAdd');
+  if(state.shelf.indexOf(i)>=0){ addBtn.classList.add('added'); addBtn.textContent='已收藏 ✓'; }
+  addBtn.addEventListener('click',function(){ addToShelf(i,addBtn); });
+  renderPage();
+  renderBookPage(books[i],0,false);
+}
+function openFocus(i){
+  if(state.focus>=0) return;
+  state.focus=i; state.focusOpen=false; state.focusOpenVal=0; state.page=0;
+  fillPanel(i);
+  document.body.classList.add('focus');
+  clearTimeout(state.focusTimer);
+  var f=i;
+  state.focusTimer=setTimeout(function(){ if(state.focus===f){ state.focusOpen=true; state.focusOpenVal=.92; updateReadBtn(); } },650);
+  hideResults(); hideShelf(); tooltip.classList.remove('show');
+  searchInput.blur();
+}
+function closeFocus(){
+  if(state.focus<0) return;
+  var old=state.focus; state.focus=-1; state.focusOpen=false; state.focusOpenVal=0;
+  clearTimeout(state.focusTimer);
+  document.body.classList.remove('focus');
+  if(books[old]){ books[old].v.z+=80; renderBookPage(books[old],0,false); }
+  state.page=0;
+}
+function focusStep(dir){
+  if(state.focus<0) return;
+  var list=state.activeOrder.length?state.activeOrder:BOOKS.map(function(_,i){return i;});
+  var pos=list.indexOf(state.focus); if(pos<0) pos=0;
+  var ni=list[(pos+dir+list.length)%list.length];
+  if(ni===state.focus) return;
+  state.focus=ni; state.focusOpen=false; state.focusOpenVal=0; state.page=0;
+  fillPanel(ni);
+  clearTimeout(state.focusTimer);
+  var f=ni;
+  state.focusTimer=setTimeout(function(){ if(state.focus===f){ state.focusOpen=true; state.focusOpenVal=.92; updateReadBtn(); } },650);
+  books[ni].v.z+=220; books[ni].v.rz+=(Math.random()-.5)*120;
+}
+
+/* ================= shelf ================= */
+function updateShelfCount(bump){
+  shelfCount.textContent=String(state.shelf.length);
+  if(bump){
+    shelfCount.classList.remove('bump'); void shelfCount.offsetWidth; shelfCount.classList.add('bump');
+  }
+}
+function renderShelfDrop(){
+  if(!state.shelf.length){ shelfDrop.innerHTML='<div class="shelf-empty">还没有收藏脚本。</div>'; return; }
+  var html='<div class="shelf-grid">';
+  for(var k=0;k<state.shelf.length;k++){
+    var i=state.shelf[k], d=BOOKS[i];
+    html+='<div class="shelf-item" data-i="'+i+'" title="'+esc(d.file)+'"><div class="shelf-thumb" style="background-color:'+d.cover+';background-image:url(\''+scriptCover(d,200)+'\')"></div><span>'+esc(d.title)+'</span></div>';
+  }
+  html+='</div>';
+  shelfDrop.innerHTML=html;
+  var items=shelfDrop.querySelectorAll('.shelf-item');
+  for(var j=0;j<items.length;j++){
+    (function(el){ el.addEventListener('click',function(){ hideShelf(); openFocus(+el.dataset.i); }); })(items[j]);
+  }
+}
+function flyToShelf(i){
+  var b=books[i]; if(!b) return;
+  var fs=b.p.s;
+  var sw=BW*fs, sh=BH*fs;
+  var sx=b.p.x, sy=b.p.y;
+  var r=shelfBtn.getBoundingClientRect();
+  var ex=r.left+r.width*.42, ey=r.top+r.height/2;
+  var cx=(sx+ex)/2, cy=Math.min(sy,ey)-H*.22;
+  var fly=document.createElement('div');
+  fly.className='fly';
+  fly.style.width=sw.toFixed(1)+'px'; fly.style.height=sh.toFixed(1)+'px';
+  fly.style.backgroundImage='url("'+scriptCover(BOOKS[i],300)+'")';
+  fly.style.backgroundColor=BOOKS[i].cover;
+  document.body.appendChild(fly);
+  var t0=performance.now(), dur=900;
+  function step(now){
+    var t=Math.min(1,(now-t0)/dur);
+    var e=t*t*(3-2*t);
+    var x=(1-e)*(1-e)*sx+2*(1-e)*e*cx+e*e*ex;
+    var y=(1-e)*(1-e)*sy+2*(1-e)*e*cy+e*e*ey;
+    var rot=-330*e;
+    var sc=1+(.08-1)*e;
+    fly.style.transform='translate3d('+(x-sw/2).toFixed(1)+'px,'+(y-sh/2).toFixed(1)+'px,0) rotate('+rot.toFixed(1)+'deg) scale('+sc.toFixed(3)+')';
+    fly.style.opacity=(1-e*.15).toFixed(2);
+    if(t<1) requestAnimationFrame(step);
+    else { fly.remove(); updateShelfCount(true); renderShelfDrop(); }
+  }
+  requestAnimationFrame(step);
+}
+function addToShelf(i,btn){
+  if(state.shelf.indexOf(i)>=0) return;
+  state.shelf.push(i);
+  if(btn){ btn.classList.add('added'); btn.textContent='已收藏 ✓'; }
+  flyToShelf(i);
+}
+function hideShelf(){ shelfDrop.classList.remove('show'); }
+function toggleShelf(){
+  var show=!shelfDrop.classList.contains('show');
+  renderShelfDrop();
+  shelfDrop.classList.toggle('show',show);
+}
+
+/* ================= search ================= */
+var resList=[], resSel=0, resOpen=false;
+function hl(text,q){
+  if(!q) return esc(text);
+  var nt=norm(text), i=nt.indexOf(q);
+  if(i<0) return esc(text);
+  return esc(text.slice(0,i))+'<mark>'+esc(text.slice(i,i+q.length))+'</mark>'+esc(text.slice(i+q.length));
+}
+function renderResults(){
+  var raw=searchInput.value.trim(), q=norm(raw);
+  resList=[];
+  for(var i=0;i<BOOKS.length;i++){
+    var d=BOOKS[i];
+    if(!q || norm(d.file).indexOf(q)>=0 || norm(d.title).indexOf(q)>=0 || norm(d.cat).indexOf(q)>=0 || norm(d.note).indexOf(q)>=0 || norm(d.lang).indexOf(q)>=0) resList.push(i);
+  }
+  resSel=0;
+  if(!resList.length){
+    resultsEl.innerHTML='<div class="no-match">没有匹配的脚本…</div>';
+  }else{
+    var html='';
+    for(var k=0;k<resList.length;k++){
+      var idx=resList[k], bd=BOOKS[idx];
+      html+='<div class="res-item'+(k===0?' sel':'')+'" data-i="'+idx+'" role="option"><span class="res-thumb" style="background-color:'+bd.cover+';background-image:url(\''+scriptCover(bd,120)+'\')"></span><span class="res-tx"><b>'+hl(bd.file,q)+'</b><span>'+hl(bd.cat,q)+' · 张飞扬 · '+bd.lines+' 行代码</span></span></div>';
+    }
+    resultsEl.innerHTML=html;
+    var items=resultsEl.querySelectorAll('.res-item');
+    for(var j=0;j<items.length;j++){
+      (function(el){ el.addEventListener('pointerdown',function(ev){ ev.preventDefault(); pickResult(+el.dataset.i); }); })(items[j]);
+    }
+  }
+  resultsEl.classList.add('show'); resOpen=true;
+}
+function hideResults(){ resultsEl.classList.remove('show'); resOpen=false; }
+function pickResult(i){
+  hideResults(); searchInput.blur(); openFocus(i);
+}
+function setResSel(n){
+  if(!resList.length) return;
+  resSel=(n+resList.length)%resList.length;
+  var items=resultsEl.querySelectorAll('.res-item');
+  for(var j=0;j<items.length;j++){
+    items[j].classList.toggle('sel',j===resSel);
+    if(j===resSel && items[j].scrollIntoView) items[j].scrollIntoView({block:'nearest'});
+  }
+}
+
+/* ================= mini book ================= */
+var miniStep=0;
+function initMini(){
+  var front=document.getElementById('miniFront'), back=document.getElementById('miniBack');
+  front.style.backgroundColor=BOOKS[0].cover; front.style.backgroundImage='url("'+scriptCover(BOOKS[0],160)+'")';
+  back.style.backgroundColor=BOOKS[1].cover; back.style.backgroundImage='url("'+scriptCover(BOOKS[1],160)+'")';
+  setInterval(function(){
+    miniStep++;
+    var incoming=miniStep%2===1?back:front;
+    var d=BOOKS[miniStep%BOOKS.length];
+    incoming.style.backgroundColor=d.cover;
+    incoming.style.backgroundImage='url("'+scriptCover(d,160)+'")';
+    document.getElementById('mini3d').style.transform='rotateY('+(miniStep*180)+'deg)';
+  },2600);
+}
+function shuffleShelf(){
+  for(var i=state.perm.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=state.perm[i]; state.perm[i]=state.perm[j]; state.perm[j]=t; }
+  for(var k=0;k<books.length;k++){
+    var b=books[k];
+    b.baseTilt=(Math.random()*44-22);
+    b.v.rz+=(Math.random()-.5)*320;
+    b.v.z+=80+Math.random()*240;
+    b.v.x+=(Math.random()-.5)*160;
+    b.v.y+=(Math.random()-.5)*160;
+  }
+  state.phaseV+=.07;
+  updateActive();
+  showToast('脚本已打乱');
+}
+
+/* ================= events ================= */
+function bind(){
+  window.addEventListener('pointermove',function(e){
+    state.mx=Math.max(0,Math.min(1,e.clientX/W));
+    state.my=Math.max(0,Math.min(1,e.clientY/H));
+    state.px=e.clientX; state.py=e.clientY;
+    if(state.drag){
+      var d=state.drag, now=performance.now();
+      var dt=Math.max(1,now-d.lastT);
+      var dx=e.clientX-d.lastX, dy=e.clientY-d.lastY;
+      d.vx=d.vx*.55+(dx/dt)*.45; d.vy=d.vy*.55+(dy/dt)*.45;
+      d.lastX=e.clientX; d.lastY=e.clientY; d.lastT=now;
+      d.dist+=Math.hypot(dx,dy);
+    }else if(state.spin){
+      var sp=state.spin, sdx=e.clientX-sp.lastX; sp.lastX=e.clientX;
+      state.phase+=sdx*.0038;
+      state.phaseV+=sdx*.00035;
+    }
+  },{passive:true});
+
+  stage.addEventListener('pointerdown',function(e){
+    if(state.focus>=0){
+      var fb=books[state.focus];
+      var fdx=e.clientX-fb.p.x, fdy=e.clientY-fb.p.y, fs=fb.p.s;
+      if(Math.abs(fdx)>BW*fs*.55 || Math.abs(fdy)>BH*fs*.55) closeFocus();
+      return;
+    }
+    hideResults(); hideShelf();
+    var hit=hitBook(e.clientX,e.clientY);
+    if(hit){
+      hit.dragging=true;
+      state.drag={book:hit,startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,lastT:performance.now(),vx:0,vy:0,dist:0,startT:performance.now()};
+      state.hovered=null; tooltip.classList.remove('show');
+      stage.style.cursor='grabbing';
+      e.preventDefault();
+    }else{
+      state.spin={lastX:e.clientX};
+      stage.style.cursor='grabbing';
+    }
+  });
+
+  window.addEventListener('pointerup',function(){
+    if(state.drag){
+      var d=state.drag, b=d.book;
+      b.dragging=false; state.drag=null;
+      stage.style.cursor='';
+      var el=performance.now()-d.startT;
+      if(d.dist<6 && el<500){
+        openFocus(b.i);
+      }else{
+        b.v.x=d.vx*60; b.v.y=d.vy*60; b.v.z+=120+Math.random()*160;
+        b.v.rz+=(Math.random()-.5)*140;
+        var msgs=['漂亮的一抛。','它总会飞回来的。','重力：可选。'];
+        showToast(msgs[Math.floor(Math.random()*msgs.length)]);
+      }
+    }
+    if(state.spin){ state.spin=null; stage.style.cursor=''; }
+  });
+
+  window.addEventListener('wheel',function(e){
+    if(state.focus>=0) return;
+    if(e.target && e.target.closest && e.target.closest('.results,.shelf-drop,.panel')) return;
+    e.preventDefault();
+    var dy=e.deltaY; if(e.deltaMode===1) dy*=32;
+    state.phaseV+=dy*.00009;
+  },{passive:false});
+
+  window.addEventListener('resize',function(){
+    setSizes(); buildRing();
+  });
+
+  /* cta + switch */
+  document.getElementById('cta').addEventListener('click',function(){
+    setMode(state.mode==='grid'?'orbit':'grid');
+  });
+  var swBtns=document.querySelectorAll('.switch button');
+  for(var i=0;i<swBtns.length;i++){
+    (function(b){ b.addEventListener('click',function(){ setMode(b.dataset.mode); }); })(swBtns[i]);
+  }
+
+  /* chips */
+  var chips=document.querySelectorAll('.chip');
+  for(var c=0;c<chips.length;c++){
+    (function(ch){
+      ch.addEventListener('click',function(){
+        var cat=ch.dataset.cat;
+        if(state.cats[cat]){ delete state.cats[cat]; ch.classList.remove('active'); }
+        else{ state.cats[cat]=true; ch.classList.add('active'); }
+        updateActive();
+      });
+    })(chips[c]);
+  }
+
+  /* focus controls */
+  document.getElementById('focusClose').addEventListener('click',closeFocus);
+  document.getElementById('fPrev').addEventListener('click',function(){ focusStep(-1); });
+  document.getElementById('fNext').addEventListener('click',function(){ focusStep(1); });
+
+  /* search */
+  searchInput.addEventListener('focus',renderResults);
+  searchInput.addEventListener('input',function(){
+    state.query=searchInput.value;
+    updateActive();
+    renderResults();
+  });
+  searchInput.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'){ e.preventDefault(); setResSel(resSel+1); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); setResSel(resSel-1); }
+    else if(e.key==='Enter'){ e.preventDefault(); if(resList.length) pickResult(resList[resSel]); }
+    else if(e.key==='Escape'){ hideResults(); searchInput.blur(); }
+  });
+  document.addEventListener('pointerdown',function(e){
+    if(!e.target.closest || !e.target.closest('.search-wrap')){ if(resOpen){ hideResults(); searchInput.blur(); } }
+    if(!e.target.closest || !e.target.closest('.shelf-wrap')) hideShelf();
+  });
+
+  /* shelf */
+  shelfBtn.addEventListener('click',function(e){ e.stopPropagation(); toggleShelf(); });
+
+  /* mini */
+  var mini=document.getElementById('miniBook');
+  mini.addEventListener('click',function(e){ e.stopPropagation(); shuffleShelf(); });
+
+  /* keyboard */
+  window.addEventListener('keydown',function(e){
+    if(state.focus>=0){
+      if(e.key==='Escape'){ e.preventDefault(); closeFocus(); }
+      else if(e.key==='ArrowLeft'){ e.preventDefault(); focusStep(-1); }
+      else if(e.key==='ArrowRight'){ e.preventDefault(); focusStep(1); }
+      else if(e.key==='ArrowUp' || e.key==='PageUp'){ e.preventDefault(); setPage(state.page-1); }
+      else if(e.key==='ArrowDown' || e.key==='PageDown'){ e.preventDefault(); setPage(state.page+1); }
+      return;
+    }
+    if(e.key==='/' && document.activeElement!==searchInput){
+      e.preventDefault(); searchInput.focus(); searchInput.select();
+    }else if(e.key==='Escape'){
+      hideResults(); searchInput.blur(); hideShelf();
+    }
+  });
+
+  /* brand click resets to orbit */
+  document.getElementById('brand').addEventListener('click',function(e){
+    e.preventDefault(); if(state.focus>=0) closeFocus(); setMode('orbit'); updateActive();
+  });
+}
+
+/* ================= init ================= */
+function init(){
+  setSizes(); buildRing(); buildBooks(); initMini(); bind();
+  updateActive(); updateShelfCount(false); renderShelfDrop();
+  state.t0=performance.now(); last=state.t0;
+  requestAnimationFrame(frame);
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
+</body>
+</html>
