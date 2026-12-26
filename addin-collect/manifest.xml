@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="ContentApp">
+  <Id>7a4c9e2b-1d5f-4b8a-9c3e-6f2a0d1b8e4c</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>GamePulse</ProviderName>
+  <DefaultLocale>zh-CN</DefaultLocale>
+  <DisplayName DefaultValue="GamePulse 数据采集汇报网页"/>
+  <Description DefaultValue="在幻灯片中直接嵌入 GamePulse 数据采集首页（项目介绍 / 项目背景 / 成员介绍）"/>
+  <IconUrl DefaultValue="https://yeger83127.github.io/gamepulse-report/addin-collect/icon-32.png"/>
+  <SupportUrl DefaultValue="https://yeger83127.github.io/gamepulse-report/collect/index.html"/>
+  <Hosts>
+    <Host Name="Presentation"/>
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://yeger83127.github.io/gamepulse-report/addin-collect/content.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+</OfficeApp>
