@@ -190,6 +190,7 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
   var CAPS=" .`-':,_^=;><+!rc*/z?sLTv)J7(|Fi{C}fI31tlu[neoZ5Yxjya]2ESwqkP6h9d4VpOGbUAKXHm8RD#$Bg0MNWQ%&@";
   var BLINK_T = T_LOOK + 0.45*D_LOOK;      /* 2.4 */
   var BLINK_D = 0.24;
+  var FROZEN_T = 0.47;                     /* 定格帧：像素矩阵已铺满、眼睛尚未睁开 */
 
   function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
   function ease(t){ return t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2; }
@@ -229,7 +230,8 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
   var sparks=[];
   var raf=0, last=0, t=0, active=false, dissolving=false, loadedAdded=false, done=false, started=false, firstFrame=false;
   var parts=[], DIMG=null, BW=0, BH=0, DDELAY=null, DCLEAR=null, DMAX=1, DB=12;
-  var savedOverflow=null, nfStyle=null, pendingSkip=false;
+  var savedOverflow=null, nfStyle=null;
+  var frozen=false, wakeReq=false, wakeFn=null;
   var reduce=false;
   try{ reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
 
@@ -618,7 +620,21 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
 
   /* ---------- lifecycle ---------- */
   function onSkip(){ skip(); }
-  function onResize(){ if(dissolving || done) return; resize(); }
+  function onResize(){
+    if(dissolving || done) return;
+    resize();
+    if(frozen) renderFrozen();
+  }
+  function renderFrozen(){
+    if(!canvas || !vctx) return;
+    drawStage(FROZEN_T);
+    drawSparkles(FROZEN_T);
+    drawProgress(FROZEN_T);
+    present();
+    firstFrame=true;
+    removeNoFlash();
+    canvas.style.cursor='pointer';
+  }
 
   function tick(now){
     if(!active) return;
@@ -654,8 +670,8 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
     try{ document.dispatchEvent(new CustomEvent('eyeloader:done')); }catch(e){}
   }
 
-  function startLoader(){
-    started=true; done=false; dissolving=false; loadedAdded=false; firstFrame=false; pendingSkip=false; t=0; last=0; parts=[];
+  function startLoader(auto){
+    started=true; done=false; dissolving=false; loadedAdded=false; firstFrame=false; frozen=false; wakeReq=false; t=0; last=0; parts=[];
     savedOverflow=HTML.style.overflow;
     HTML.style.overflow='hidden';
     addNoFlash();
@@ -671,15 +687,34 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
     window.addEventListener('pointerdown', onSkip, true);
     window.addEventListener('keydown', onSkip, true);
     window.addEventListener('resize', onResize);
-    var begun=false;
-    function begin(){ if(begun) return; begun=true; active=true; last=0; if(pendingSkip){ pendingSkip=false; t=T_DIS; } raf=requestAnimationFrame(tick); }
-    if(document.fonts && document.fonts.ready){
-      document.fonts.ready.then(function(){ setTimeout(begin,0); }).catch(function(){ setTimeout(begin,0); });
+    var begun=false, armed=false;
+    function begin(){
+      if(begun) return;
+      if(frozen) t=FROZEN_T;
+      begun=true; frozen=false; wakeReq=false; active=true; last=0;
+      if(canvas) canvas.style.cursor='default';
+      raf=requestAnimationFrame(tick);
     }
-    setTimeout(begin, 300);
+    wakeFn=begin;
+    function ready(){
+      if(begun || armed) return;
+      armed=true;
+      if(auto || wakeReq){ begin(); return; }
+      frozen=true;
+      renderFrozen();
+    }
+    if(document.fonts && document.fonts.ready){
+      document.fonts.ready.then(function(){ setTimeout(ready,0); }).catch(function(){ setTimeout(ready,0); });
+    }
+    setTimeout(ready, 300);
   }
 
-  function skip(){ if(done || dissolving) return; if(!active){ pendingSkip=true; return; } if(t<T_DIS) t=T_DIS; }
+  function skip(){
+    if(done || dissolving) return;
+    if(frozen){ if(wakeFn) wakeFn(); return; }
+    if(!active){ wakeReq=true; return; }
+    if(t<T_DIS) t=T_DIS;
+  }
 
   function showStatic(){
     HTML.classList.add('eye-loaded');
@@ -689,7 +724,7 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
 
   function replay(){
     if(raf){ cancelAnimationFrame(raf); raf=0; }
-    active=false; dissolving=false; done=false; loadedAdded=false; firstFrame=false; started=false; t=0; last=0; parts=[];
+    active=false; dissolving=false; done=false; loadedAdded=false; firstFrame=false; started=false; frozen=false; wakeReq=false; wakeFn=null; t=0; last=0; parts=[];
     removeCanvas(); removeNoFlash();
     window.removeEventListener('pointerdown', onSkip, true);
     window.removeEventListener('keydown', onSkip, true);
@@ -698,46 +733,6 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
     HTML.classList.remove('eye-static');
     HTML.style.overflow = savedOverflow || '';
     boot(true);
-  }
-
-  function showGate(){
-    var prevOv = HTML.style.overflow;
-    HTML.style.overflow = 'hidden';
-    var st = document.getElementById('eye-gate-css');
-    if(!st){
-      st = document.createElement('style'); st.id = 'eye-gate-css';
-      st.textContent = '#eye-gate{position:fixed;inset:0;z-index:2147483647;background:#0c0907;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;font-family:ui-monospace,"Cascadia Mono",Consolas,"Microsoft YaHei",monospace}'
-        + '#eye-gate .eg-ring{width:92px;height:92px;border-radius:50%;border:1px solid rgba(243,234,216,.35);display:flex;align-items:center;justify-content:center;position:relative;animation:egPulse 2.2s ease-in-out infinite}'
-        + '#eye-gate .eg-ring::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1px solid rgba(242,128,74,.4);animation:egRing 2.2s ease-out infinite}'
-        + '#eye-gate .eg-ring span{color:#f2804a;font-size:26px;line-height:1;margin-left:5px;text-shadow:0 0 18px rgba(242,128,74,.65)}'
-        + '#eye-gate .eg-t{color:#f3ead8;font-size:clamp(16px,2.2vw,22px);letter-spacing:.32em;padding-left:.32em;font-weight:600;font-family:"Microsoft YaHei","PingFang SC",sans-serif}'
-        + '#eye-gate .eg-s{color:rgba(243,234,216,.45);font-size:11px;letter-spacing:.42em;padding-left:.42em}'
-        + '@keyframes egRing{0%{transform:scale(.86);opacity:.9}80%{transform:scale(1.28);opacity:0}100%{opacity:0}}'
-        + '@keyframes egPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,128,74,0)}50%{box-shadow:0 0 34px 0 rgba(242,128,74,.28)}}';
-      document.head.appendChild(st);
-    }
-    var gate = document.createElement('div');
-    gate.id = 'eye-gate';
-    gate.setAttribute('role', 'button');
-    gate.setAttribute('tabindex', '0');
-    gate.setAttribute('aria-label', '点击播放开场动画');
-    gate.innerHTML = '<div class="eg-ring"><span>\u25b6</span></div><div class="eg-t">点击播放开场</div><div class="eg-s">CLICK TO START</div>';
-    HTML.appendChild(gate);
-    var startedGate = false;
-    function startNow(){
-      if(startedGate) return;
-      startedGate = true;
-      gate.removeEventListener('click', startNow);
-      gate.removeEventListener('keydown', onKey);
-      if(gate.parentNode) gate.parentNode.removeChild(gate);
-      HTML.style.overflow = prevOv;
-      setTimeout(startLoader, 0);
-    }
-    function onKey(e){
-      if(e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){ e.preventDefault(); startNow(); }
-    }
-    gate.addEventListener('click', startNow);
-    gate.addEventListener('keydown', onKey);
   }
 
   function boot(force){
@@ -750,8 +745,7 @@ html.eye-loaded .people,html.eye-static .people{opacity:1;transform:translateX(-
       }catch(e){}
     }
     if(reduce){ showStatic(); return; }
-    if(force){ startLoader(); return; }
-    showGate();
+    startLoader(!!force);
   }
 
   window.EyeLoader = { replay: replay, skip: skip };
