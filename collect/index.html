@@ -86,6 +86,27 @@ h1,h2{margin:0;font-family:'Quantico','Smiley Sans EF','Microsoft YaHei',sans-se
 .stat span{display:block;margin-top:10px;font-size:13px;line-height:1.55;color:#6b6f72}
 .stat em{display:block;margin-top:2px;font-style:normal;font-weight:700;font-size:13px;letter-spacing:.04em;color:#2b3033}
 
+/* ================= 数据采集来源 ================= */
+.srcsec{background:#F7F6F8;padding:clamp(40px,7vw,100px) clamp(20px,4vw,48px) clamp(50px,8vw,110px) clamp(20px,9vw,118px)}
+.srcsec h2{font-size:clamp(32px,5.6vw,64px)}
+.srcsec h2 .ind{display:block;color:#15BCDF;margin-left:min(160px,18vw)}
+.srcsec > p{max-width:660px;margin:28px 0 0 min(160px,18vw);font-size:clamp(14px,1.5vw,16.5px);line-height:1.8;color:#6b6f72}
+.src-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:36px}
+.src-card{position:relative;background:#fff;border:1px solid rgba(43,48,51,.08);padding:24px 24px 22px 26px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);overflow:hidden}
+.src-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#15BCDF}
+.src-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.src-top h3{margin:0;font-size:clamp(22px,2.6vw,32px);font-weight:700;line-height:1;color:#2b3033;letter-spacing:.01em}
+.src-method{flex:none;font-size:12px;font-weight:700;letter-spacing:.08em;color:#0fa3c2;border:1px solid rgba(21,188,223,.55);background:rgba(21,188,223,.08);padding:6px 10px;line-height:1;white-space:nowrap}
+.src-count{margin-top:12px;font-size:13px;color:#6b6f72}
+.src-count b{font-weight:700;font-size:clamp(22px,2.6vw,30px);color:#15BCDF;letter-spacing:.01em;margin-right:4px}
+.src-urls{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.src-urls li{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:12px;line-height:1.5;color:#3c4245;background:#F7F6F8;border-left:2px solid #15BCDF;padding:6px 10px;word-break:break-all}
+.src-foot{margin-top:36px}
+@media (max-width:700px){
+  .src-grid{grid-template-columns:1fr}
+  .srcsec > p{margin-left:min(160px,18vw)}
+}
+
 /* ================= 人物介绍（toonhub 风格） ================= */
 .toonhub{width:100%;overflow:hidden;font-family:'Inter','LXGW WenKai EF','Microsoft YaHei',sans-serif}
 .th-stage{position:relative;width:100%;height:100vh;height:100svh;overflow:hidden;background:#F4845F;transition:background-color .65s cubic-bezier(.4,0,.2,1)}
@@ -152,6 +173,7 @@ h1,h2{margin:0;font-family:'Quantico','Smiley Sans EF','Microsoft YaHei',sans-se
     </a>
     <nav class="nav-links" aria-label="主导航">
       <a href="#intro">项目介绍</a>
+      <a href="#source">采集来源</a>
       <a href="#background">项目背景</a>
       <a href="#team">成员介绍</a>
     </nav>
@@ -164,6 +186,7 @@ h1,h2{margin:0;font-family:'Quantico','Smiley Sans EF','Microsoft YaHei',sans-se
     </button>
     <nav class="mobile-menu" id="mobileMenu" aria-label="移动导航">
       <a href="#intro">项目介绍</a>
+      <a href="#source">采集来源</a>
       <a href="#background">项目背景</a>
       <a href="#team">成员介绍</a>
       <a href="http://124.223.116.74:8080/" target="_blank" rel="noopener">打开大屏 ↗</a>
@@ -188,13 +211,57 @@ h1,h2{margin:0;font-family:'Quantico','Smiley Sans EF','Microsoft YaHei',sans-se
       <span class="ind">介绍</span>
     </h2>
     <p>GamePulse 是一套跨平台游戏市场的数据采集与清洗分析项目。我们从 Steam、GOG、WeGame、Epic 四个 PC 游戏商店采集公开数据：6,196 条原始记录经快照归并成 2,108 款在架（Steam 133 / GOG 1,419 / WeGame 500 / Epic 56），再完成缺失值、去重、异常值、格式转换四类清洗与多源融合，得到 1,575 行清洗长表，并整理出 13 张结果表与 15 个前端数据 JSON 交给可视化大屏，服务玩家、独立开发者与平台运营商三类读者。</p>
-    <a class="cta" href="#background">查看项目背景 <span class="line"></span></a>
+    <a class="cta" href="#source">查看采集来源 <span class="line"></span></a>
   </div>
   <div class="about-right">
     <div class="about-media">
       <video autoplay muted loop playsinline preload="auto" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260823_063501_2e2c8971-de1e-473a-8611-a0c9ae7ee186.mp4"></video>
       <div class="about-tint" aria-hidden="true"></div>
     </div>
+  </div>
+</section>
+
+<section class="srcsec" id="source">
+  <h2>
+    <span>数据采集来源</span>
+    <span class="ind">地址与方法</span>
+  </h2>
+  <p>四个平台的公开数据地址与采集方法。原始记录合计 6,196 条，快照归并后 2,108 款在架。</p>
+  <div class="src-grid">
+    <article class="src-card">
+      <div class="src-top"><h3>Steam</h3><span class="src-method">官方 API</span></div>
+      <div class="src-count"><b>3,200</b> 条</div>
+      <ul class="src-urls">
+        <li>api.steampowered.com/ISteamChartsService/GetGamesByConcurrentPlayers/v1/</li>
+        <li>api.steampowered.com/IStoreBrowseService/GetItems/v1/</li>
+      </ul>
+    </article>
+    <article class="src-card">
+      <div class="src-top"><h3>GOG</h3><span class="src-method">接口分页</span></div>
+      <div class="src-count"><b>1,920</b> 条</div>
+      <ul class="src-urls">
+        <li>catalog.gog.com/v1/catalog</li>
+      </ul>
+    </article>
+    <article class="src-card">
+      <div class="src-top"><h3>WeGame</h3><span class="src-method">接口直采</span></div>
+      <div class="src-count"><b>1,000</b> 条</div>
+      <ul class="src-urls">
+        <li>www.wegame.com.cn/api/rail/web/data_filter/game_info/filter</li>
+        <li>www.wegame.com.cn/api/rail/web/data_filter/game_info/by_game_id</li>
+        <li>www.wegame.com.cn/api/v1/wegame.rail.game.PriceDesign/GetProductSimple</li>
+      </ul>
+    </article>
+    <article class="src-card">
+      <div class="src-top"><h3>Epic</h3><span class="src-method">Selenium 浏览器</span></div>
+      <div class="src-count"><b>76</b> 条</div>
+      <ul class="src-urls">
+        <li>store.epicgames.com/zh-CN/browse</li>
+      </ul>
+    </article>
+  </div>
+  <div class="src-foot">
+    <a class="cta" href="#background">查看项目背景 <span class="line"></span></a>
   </div>
 </section>
 
