@@ -399,6 +399,25 @@ body.focus .panel>*{opacity:1;transform:none}
 .home-link{position:absolute;left:26px;top:56px;z-index:24;pointer-events:auto;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(251,250,246,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(20,20,20,.05);font:600 12.5px "Inter","Microsoft YaHei",sans-serif;color:var(--ink);text-decoration:none;letter-spacing:.02em;transition:background .25s,transform .25s}
 .home-link:hover{background:#fff;transform:translateY(-1px)}
 @media (max-width:760px){.home-link{left:12px;top:14px;height:34px;padding:0 11px;font-size:12px}}
+
+/* ===== 原始数据书：Excel 风格工作表 ===== */
+.xl-bar{display:flex;align-items:stretch;margin-top:12px;border:1px solid #b9b9b9;border-bottom:none;background:#fff;font:11.5px "Segoe UI","Microsoft YaHei",sans-serif}
+.xl-name{flex:none;width:64px;display:flex;align-items:center;justify-content:center;border-right:1px solid #c9c9c9;background:#f7f7f7;font-weight:600;color:#333}
+.xl-fx{flex:none;padding:0 9px;display:flex;align-items:center;font-style:italic;font-weight:600;color:#666;border-right:1px solid #c9c9c9;background:#fff}
+.xl-val{flex:1;min-width:0;padding:5px 9px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#1f1f1f;font-family:Consolas,"Courier New",monospace;font-size:11.5px;line-height:1.5}
+.xl{margin:0;border:1px solid #b9b9b9;background:#fff;border-collapse:separate;border-spacing:0;table-layout:fixed;font:11.5px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;color:#1f1f1f}
+.xl th,.xl td{border-right:1px solid #d9d9d9;border-bottom:1px solid #d9d9d9;padding:2px 7px;height:24px;vertical-align:middle;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:#fff;text-align:left;font-weight:400;box-sizing:border-box}
+.xl thead th{position:sticky;top:0;z-index:3;background:#f3f3f3;color:#5d5d5d;font-weight:600;text-align:center;font-size:10.5px;border-bottom:1px solid #b9b9b9;padding:0 2px;height:22px;cursor:default}
+.xl thead th.xl-corner{left:0;z-index:4;border-right:1px solid #b9b9b9}
+.xl .xl-rh{position:sticky;left:0;z-index:2;background:#f3f3f3;color:#5d5d5d;font-weight:600;text-align:center;font-size:10.5px;padding:0 2px;width:34px;min-width:34px;max-width:34px;cursor:default;user-select:none}
+.xl tbody tr:first-child td{font-weight:600;background:#fbfbfb;border-bottom:1px solid #b9b9b9}
+.xl td{cursor:cell}
+.xl td.sel{outline:2px solid #217346;outline-offset:-2px;background:#fff}
+.xl .xl-rh.sel,.xl thead th.sel{background:#d3e5d8;color:#135a36;outline:2px solid #217346;outline-offset:-2px}
+.xl-tabs{display:flex;align-items:flex-end;margin-top:12px;border-bottom:2px solid #217346;overflow-x:auto;padding-left:2px}
+.xl-tab{flex:none;padding:6px 14px;border:1px solid #c9c9c9;border-bottom:none;background:#f3f3f3;color:#444;font:600 11.5px "Segoe UI","Microsoft YaHei",sans-serif;cursor:pointer;margin-right:-1px;white-space:nowrap}
+.xl-tab:hover{background:#e9f3ec}
+.xl-tab.on{background:#fff;color:#217346;border-color:#217346;font-weight:700;position:relative;z-index:1}
 </style>
 </head>
 <body>
@@ -406,7 +425,7 @@ body.focus .panel>*{opacity:1;transform:none}
 <div id="stage" aria-label="脚本轨道"></div>
 
 <div class="ui">
-  <div class="counter">12 个脚本 · 1,930 行代码</div>
+  <div class="counter">12 个脚本 · 1 本数据书 · 1,930 行代码</div>
   <a class="home-link" href="../index.html">← 返回首页</a>
   <a class="brand" id="brand" href="#" aria-label="GamePulse 数据采集与清洗"><span class="wm-top">GamePulse</span><span class="wm-sub">数据采集与清洗</span></a>
 
@@ -438,6 +457,7 @@ body.focus .panel>*{opacity:1;transform:none}
     <button class="chip" data-cat="GOG">GOG <b>1</b></button>
     <button class="chip" data-cat="WeGame">WeGame <b>1</b></button>
     <button class="chip" data-cat="Epic">Epic <b>1</b></button>
+    <button class="chip" data-cat="原始数据">原始数据 <b>1</b></button>
   </div>
 </div>
 
@@ -488,13 +508,16 @@ function scriptCover(d,w){
   for(var q=0;q<d.snippet.length;q++){
     snip+='<text x="46" y="'+(sy+q*36)+'" font-family="\'Consolas\',\'Courier New\',monospace" font-size="20" fill="'+fg+'" opacity=".78">'+escXml(d.snippet[q])+'</text>';
   }
+  var glyph=d.dataBook
+    ? '<g stroke="'+fg+'" stroke-opacity=".16" stroke-width="2" fill="none"><rect x="336" y="368" width="220" height="256"/><path d="M336 420h220M336 472h220M336 524h220M336 576h220M409 368v256M482 368v256"/></g>'
+    : '<text x="330" y="650" font-family="\'Consolas\',monospace" font-size="330" font-weight="700" fill="none" stroke="'+fg+'" stroke-opacity=".15" stroke-width="2">{ }</text>';
   var idx=(d.idx+1<10?'0':'')+(d.idx+1);
   var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 820">'+
     '<rect width="600" height="820" fill="'+d.cover+'"/>'+
     '<rect x="0" y="0" width="600" height="12" fill="'+d.spine+'"/>'+
     '<text x="46" y="58" font-family="\'Inter Tight\',\'Microsoft YaHei\',sans-serif" font-weight="700" font-size="19" letter-spacing="1.5" fill="'+fg+'" opacity=".88">GAMEPULSE · 数据采集与清洗</text>'+
-    '<text x="554" y="58" text-anchor="end" font-family="\'Consolas\',monospace" font-size="20" fill="'+fg+'" opacity=".55">'+idx+' / 12</text>'+
-    '<text x="330" y="650" font-family="\'Consolas\',monospace" font-size="330" font-weight="700" fill="none" stroke="'+fg+'" stroke-opacity=".15" stroke-width="2">{ }</text>'+
+    '<text x="554" y="58" text-anchor="end" font-family="\'Consolas\',monospace" font-size="20" fill="'+fg+'" opacity=".55">'+idx+' / '+BOOKS.length+'</text>'+
+    glyph+
     title+
     '<text x="46" y="'+yMeta+'" font-family="\'Consolas\',monospace" font-size="18" letter-spacing="1.2" fill="'+fg+'" opacity=".72">'+escXml(d.cat.toUpperCase()+' · '+d.lang+' · '+d.lines+' LINES')+'</text>'+
     '<rect x="46" y="'+(yMeta+20)+'" width="64" height="6" fill="'+d.endpaper+'"/>'+
@@ -516,8 +539,11 @@ var BOOKS = [
   {title:'促销日历采集',file:'促销日历采集.py',cat:'Steam',lines:75,lang:'Python',place:'服务器',cover:'#f0491f',spine:'#c23612',endpaper:'#141414',fg:'#141414',coverLines:['促销日历','采集.py'],snippet:['steamworks','calendar api','18 promos','dates -> csv'],note:'采集 Steamworks 官方促销活动日历（18 个活动，其中 2 个带明确日期），为三平台促销节奏分析提供背景信息。'},
   {title:'gog采集',file:'gog采集.py',cat:'GOG',lines:67,lang:'Python',place:'服务器',cover:'#efe6d4',spine:'#1f4fd6',endpaper:'#f26b1d',fg:'#141414',coverLines:['gog','采集.py'],snippet:['catalog page','limit=48','CN · CNY','dedupe games'],note:'GOG catalog 接口分页采集（limit=48），取 CN 区 CNY 目录价格，去重后覆盖 1,419 款在架游戏，每日一次。'},
   {title:'wegame采集',file:'wegame采集.py',cat:'WeGame',lines:108,lang:'Python',place:'服务器',cover:'#1f4a3a',spine:'#163629',endpaper:'#efe6d4',fg:'#f4f1ea',coverLines:['wegame','采集.py'],snippet:['rank list','batch detail','price + discount','no login'],note:'WeGame 三个接口直采：榜单列表 / 批量详情 / 价格折扣，零登录；榜单前 500 款，另有周关注榜扩源。'},
-  {title:'epic采集',file:'epic采集.py',cat:'Epic',lines:159,lang:'Python',place:'服务器',cover:'#c9b8ee',spine:'#a995d8',endpaper:'#f7d23e',fg:'#141414',coverLines:['epic','采集.py'],snippet:['selenium','scroll load','parse cards','xvfb headless'],note:'Epic 商店 Selenium 动态页采集：真实浏览器滚动加载 + 卡片容器解析，去自动化特征；服务器用 xvfb 无头运行，每日一次。'}
+  {title:'epic采集',file:'epic采集.py',cat:'Epic',lines:159,lang:'Python',place:'服务器',cover:'#c9b8ee',spine:'#a995d8',endpaper:'#f7d23e',fg:'#141414',coverLines:['epic','采集.py'],snippet:['selenium','scroll load','parse cards','xvfb headless'],note:'Epic 商店 Selenium 动态页采集：真实浏览器滚动加载 + 卡片容器解析，去自动化特征；服务器用 xvfb 无头运行，每日一次。'},
+  {title:'原始数据',file:'四源原始数据.csv',cat:'原始数据',lines:'6,196',lang:'CSV',place:'本地',cover:'#217346',spine:'#175a35',endpaper:'#ffffff',fg:'#ffffff',coverLines:['原始数据','.csv'],snippet:['steam_原始.csv   3200','gog_原始.csv     1920','wegame_原始.csv  1000','epic_原始.csv      76'],note:'四源原始数据样张：Steam / GOG / WeGame / Epic 四个原始 CSV，像 Excel 一样按行列打开看真实数据。',dataBook:true}
 ];
+
+var DATA_PAGES=[{"k":"01 · 原始数据总览","h":"四源原始数据 · 快照总览","p":"四个原始 CSV 原样落盘，12-15 10:00 答辩快照口径合计 6,196 行：Steam 3,200（100 款 × 32 帧）/ GOG 1,920 / WeGame 1,000 / Epic 76。","bt":"原始数据总览","bn":"四源原始 CSV：Steam 3,200 / GOG 1,920 / WeGame 1,000 / Epic 76，合计 6,196 行。","sheet":{"name":"总览","rows":[["数据源","原始文件","行数","列数","采集时间范围"],["Steam","steam_原始.csv","3,200","21","2026-12-14 09:48:00 → 2026-12-15 10:00:08"],["GOG","gog_原始.csv","1,920","17","2026-12-14 09:48:18 → 2026-12-15 04:05:59"],["WeGame","wegame_原始.csv","1,000","15","2026-12-14 09:50:36 → 2026-12-15 04:35:55"],["Epic","epic_原始.csv","76","9","2026-12-14 09:51:51 → 2026-12-15 09:39:38"],["合计","四源原始数据","6,196","—","归并去重后 2,108 款在架"]]}},{"k":"02 · steam_原始.csv","h":"steam_原始.csv · 21 列真实数据","p":"原始文件原样落盘：21 列、3,200 行（100 款 × 32 帧）。下面是 2026-12-15 10:00 快照帧里的 12 行真实记录，值未做任何清洗；表格左右、上下滚动可看全部 21 列。","bt":"Steam 原始数据","bn":"steam_原始.csv：21 列 × 3,200 行，附 12 行真实样张。","sheet":{"name":"steam_原始","rows":[["appid","name","developers","publishers","is_free","purchase_option_name","price_final_cents","price_original_cents","discount_pct","formatted_price","formatted_original_price","currency","review_score","review_count","release_date","platforms","discount_end_date","success","ccu","peak_ccu","collect_time"],["730","Counter-Strike 2","Valve","Valve","True","优先状态升级","10300","","","¥103.00","","CNY","8","10028916","1505494800","windows;steamos_linux","","1","482592","1166082","2026-12-15 10:00:08"],["2694490","Path of Exile 2","","","","","","","","","","CNY","","","","","","15","392149","589935","2026-12-15 10:00:08"],["570","Dota 2","Valve","Valve","True","","","","","","","CNY","8","2850049","1373389200","windows;steamos_linux;mac","","1","370722","840802","2026-12-15 10:00:08"],["4262460","ROB RUN","Kefir","Kefir","True","","","","","","","CNY","5","181125","1793811650","windows","","1","238992","405248","2026-12-15 10:00:08"],["3419430","Bongo Cat","Irox Games","Irox Games","True","","","","","","","CNY","9","119537","1741161623","windows;mac","","1","192389","218263","2026-12-15 10:00:08"],["1422450","Deadlock","Valve","Valve","","","","","","","","CNY","0","0","","windows","","1","184225","189980","2026-12-15 10:00:08"],["578080","PUBG: BATTLEGROUNDS","PUBG Corporation","KRAFTON, Inc.","True","","","","","","","CNY","5","2740288","1513843500","windows","","1","116050","857456","2026-12-15 10:00:08"],["440","Team Fortress 2","Valve","Valve","True","The Orange Box","7000","","","¥70.00","","CNY","8","1266527","1191999600","windows;steamos_linux","","1","100809","124723","2026-12-15 10:00:08"],["359550","彩虹六号：围攻","Ubisoft Montreal","Ubisoft","True","《彩虹六号®：围攻》- 精英版","4900","9800","50","¥49.00","¥98.00","CNY","8","1580817","1448992800","windows","1797530400","1","77267","81400","2026-12-15 10:00:08"],["230410","Warframe 星际战甲","Digital Extremes","Digital Extremes","True","","","","","","","CNY","8","686632","1364234640","windows","","1","73193","94234","2026-12-15 10:00:08"],["2767030","漫威争锋","NetEase Games","NetEase Games","True","","","","","","","CNY","6","431988","1733443200","windows","","1","71811","79322","2026-12-15 10:00:08"],["1938090","使命召唤®","Treyarch;Raven Software;Beenox;High Moon Studios;Sledgehammer Games;Infinity Ward;Activision Shanghai;Demonware","Activision","","《使命召唤®：现代战争® 4》金库版","49300","","","¥493.00","","CNY","5","440570","1666929600","windows","","1","67061","71884","2026-12-15 10:00:08"]]}},{"k":"03 · gog_原始.csv","h":"gog_原始.csv · 17 列真实数据","p":"catalog 接口分页原样落盘：17 列、1,920 行（40 帧）。下面是 2026-12-15 04:05 快照帧里的 10 行真实记录；左右滚动可看全部 17 列。","bt":"GOG 原始数据","bn":"gog_原始.csv：17 列 × 1,920 行，附 10 行真实样张。","sheet":{"name":"gog_原始","rows":[["id","slug","title","product_type","price_final","price_base","discount","currency","developers","publishers","genres","tags","release_date","reviews_rating","reviews_count","os","collect_time"],["1572737047","expeditions_rome","Expeditions: Rome","game","¥37","¥150","-75%","CNY","Logic Artists","THQ Nordic GmbH","Role-playing;Historical;Strategy","Story Rich;Atmospheric;Strategy;Role-playing;Turn-Based;Female Protagonist;Choices Matter;Tactical;Historical;Isometric","2022.01.20","40","137","windows","2026-12-15 04:05:59"],["2024596162","democracy_4","Democracy 4","game","¥30","¥90","-67%","CNY","Positech Games","Positech Games","Simulation;Strategy;Managerial","Strategy;2D;Simulation;Choices Matter;Tactical;Management;Managerial;Grand Strategy;Modern;Politics","2022.01.13","31","64","windows","2026-12-15 04:05:59"],["1922431071","white_shadows","White Shadows","game","¥3","¥70","-96%","CNY","Monokel","Thunderful Publishing","Platformer;Adventure;Puzzle","Adventure;Indie;Atmospheric;Puzzle;Dark;Horror;Platformer;Violent;Logic;Stealth","2021.12.07","39","52","windows","2026-12-15 04:05:59"],["2032137685","sherlock_holmes_chapter_one_deluxe_edition","Sherlock Holmes Chapter One Deluxe Edition","pack","¥29","¥299","-90%","CNY","Frogwares","Frogwares","Adventure;Detective-mystery;Puzzle","Adventure;Puzzle;Logic;Investigation;Puzzle Platformer;Detective-mystery","2021.11.16","40","62","windows","2026-12-15 04:05:59"],["1162721350","the_elder_scrolls_v_skyrim_anniversary_upgrade","The Elder Scrolls V: Skyrim Anniversary Upgrade","dlc","¥41","¥83","-51%","CNY","Bethesda Game Studios","Bethesda Softworks LLC","Role-playing;Adventure;Fantasy","Adventure;Fantasy;Story Rich;Atmospheric;Role-playing;Exploration;Classic;First-Person;Great Soundtrack;Third Person","2021.11.11","33","92","windows","2026-12-15 04:05:59"],["1272652876","monster_bash_hd","Monster Bash HD","game","¥5","¥37","-86%","CNY","Apogee Entertainment","Apogee Entertainment","Action;Arcade;Platformer","Action;2D;Horror;Mystery;Platformer;Arcade;Puzzle Platformer;Shoot'EmUp;Dog","2021.10.29","41","49","windows;linux","2026-12-15 04:05:59"],["1954693152","happy_game","Happy Game","game","¥15","¥62","-76%","CNY","Amanita Design","Amanita Design","Horror;Adventure;Point-and-click","Adventure;Indie;Story Rich;Atmospheric;2D;Casual;Dark;Horror;Point&Click;Violent","2021.10.28","31","53","windows;osx","2026-12-15 04:05:59"],["1135108144","kathy_rain_directors_cut_deluxe_edition","Kathy Rain: Director's Cut Deluxe Edition","pack","¥16","¥67","-76%","CNY","Clifftop Games","Raw Fury","Modern;Adventure;Point-and-click","Adventure;Indie;Story Rich;Atmospheric;Puzzle;Pixel Graphics;Female Protagonist;Choices Matter;Third Person;Mystery","2021.10.26","39","13","windows;linux;osx","2026-12-15 04:05:59"],["2036622572","kathy_rain_directors_cut","Kathy Rain: Director’s Cut","game","¥12","¥50","-76%","CNY","Clifftop Games","Raw Fury","Modern;Adventure;Point-and-click","Adventure;Indie;Story Rich;Atmospheric;Puzzle;Pixel Graphics;Female Protagonist;Choices Matter;Third Person;Mystery","2021.10.26","44","152","windows;linux;osx","2026-12-15 04:05:59"],["1224800338","inscryption","Inscryption","game","¥35","¥88","-60%","CNY","Daniel Mullins Games","Devolver Digital","Horror;Adventure;Card Game","Adventure;Indie;Story Rich;Puzzle;First-Person;Pixel Graphics;Dark;Horror;Roguelike;Roguelite","2021.10.19","46","578","windows;linux;osx","2026-12-15 04:05:59"]]}},{"k":"04 · wegame_原始.csv","h":"wegame_原始.csv · 15 列真实数据","p":"三个官方接口直采原样落盘：15 列、1,000 行（500 款 × 2 轮）。下面是 2026-12-15 04:35 快照帧里的 10 行真实记录；左右滚动可看全部 15 列。","bt":"WeGame 原始数据","bn":"wegame_原始.csv：15 列 × 1,000 行，附 10 行真实样张。","sheet":{"name":"wegame_原始","rows":[["game_id","game_name","game_type","top_class","category","publish_time","release_time","origin_price","current_price","discount","discount_off","is_lowest_price","discount_begin_time","discount_end_time","collect_time"],["2001905","毕业之后","0","3","1","2023-05-05 12:00:00","1683259200","","","0","0","False","0","0","2026-12-15 04:35:55"],["2001709","微光之镜","0","3","1","2023-01-10 11:00:00","1673319600","58","58","0","0","False","0","0","2026-12-15 04:35:55"],["2008404","遗忘仙境","0","3","1","2023-05-25 16:00:11","1685001611","","","0","0","False","0","0","2026-12-15 04:35:55"],["2008406","女娲号","0","3","1","2023-05-25 16:05:47","1685001947","","","0","0","False","0","0","2026-12-15 04:35:55"],["2000592","砖块迷宫建造者","0","3","1","2020-04-16 09:50:00","1587001800","50","50","0","0","False","0","0","2026-12-15 04:35:55"],["2000596","星际角斗场","0","3","1","2020-05-21 16:00:00","1590048000","48","48","0","0","False","0","0","2026-12-15 04:35:55"],["2001410","失落之岛","0","3","1","2020-06-22 15:00:00","1592809200","","","0","0","False","0","0","2026-12-15 04:35:55"],["2001414","深林","0","3","1","2024-03-20 10:03:00","1710900180","18","18","0","0","False","0","0","2026-12-15 04:35:55"],["2001404","亦春秋","0","3","1","2020-06-03 00:00:00","1591113600","56","56","0","0","False","0","0","2026-12-15 04:35:55"],["2008045","噗噗的冒险乐园","0","3","1","2023-07-19 10:45:00","1689734700","48","48","0","0","False","0","0","2026-12-15 04:35:55"]]}},{"k":"05 · epic_原始.csv","h":"epic_原始.csv · 9 列真实数据","p":"Selenium 浏览器采集原样落盘：9 列、76 行（7 帧）。下面是 2026-12-15 09:39 快照帧里的 8 行真实记录，9 列全部可见。","bt":"Epic 原始数据","bn":"epic_原始.csv：9 列 × 76 行，附 8 行真实样张。","sheet":{"name":"epic_原始","rows":[["title","product_type","is_epic_origin","discount_percent","price_original","price_final","is_free","url","collect_time"],["Six Kingdoms: Eternal War","基础游戏","0","","","0","1","https://store.epicgames.com/p/six-kingdoms-eternal-war-ec8482","2026-12-15 09:39:37"],["Campaign Pack","附加内容","0","","","¥22.00","0","https://store.epicgames.com/p/six-kingdoms-eternal-war-campaign-pack-1abcb5","2026-12-15 09:39:37"],["Freeze! Don't Move!","基础游戏","0","","","¥45.99","0","https://store.epicgames.com/p/freeze-dont-move-159bc4","2026-12-15 09:39:37"],["我被美女打败了","基础游戏","0","10","¥9.90","¥8.91","0","https://store.epicgames.com/p/beautiful-boxing-96315f","2026-12-15 09:39:37"],["天堂恋爱王","基础游戏","1","","","¥22.00","0","https://store.epicgames.com/p/heaven-miner-805df3","2026-12-15 09:39:37"],["The Deepest Shift","基础游戏","0","","","¥18.00","0","https://store.epicgames.com/p/the-deepest-shift-b24e69","2026-12-15 09:39:38"],["Bering","基础游戏","0","","","¥12.00","0","https://store.epicgames.com/p/bering-61197f","2026-12-15 09:39:38"],["Flightopedia: Legacy Wings","基础游戏","0","","","¥31.00","0","https://store.epicgames.com/p/flightopedia-legacy-wings-ed0e93","2026-12-15 09:39:38"]]}}];
 
 for(var _bi=0;_bi<BOOKS.length;_bi++) BOOKS[_bi].idx=_bi;
 var SCRIPT_PAGES = {
@@ -586,6 +612,7 @@ var SRC_MAP = JSON.parse(document.getElementById('scriptSources').textContent);
 var EXTRAS_MAP = JSON.parse(document.getElementById('scriptExtras').textContent);
 for(var _bi2=0;_bi2<BOOKS.length;_bi2++){
   var bd = BOOKS[_bi2];
+  if(bd.dataBook){ bd.pages = DATA_PAGES; continue; }
   var srcArr = (SRC_MAP[bd.file] || '').split('\n');
   var base = SCRIPT_PAGES[bd.file] || [{k:'01 · 功能定位',h:bd.title,p:bd.note,ul:[]}];
   var exs = EXTRAS_MAP[bd.file] || [];
@@ -597,7 +624,7 @@ for(var _bi2=0;_bi2<BOOKS.length;_bi2++){
   bd.pages = [{k:'01 · 完整代码', h:bd.file+' 完整源码', p:'共 '+srcArr.length+' 行源码，右侧可上下滚动查看；后面 '+concepts.length+' 页讲核心概念，每页标注对应代码行。', full:true, bt:'完整代码', bn:'共 '+srcArr.length+' 行源码 · 右侧查看完整代码'}].concat(concepts);
 }
 
-var TILTS = [-16,12,-8,15,-13,9,-18,11,-6,17,-12,7];
+var TILTS = [-16,12,-8,15,-13,9,-18,11,-6,17,-12,7,13];
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function norm(s){return s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
 
@@ -628,8 +655,8 @@ var state={
   mode:'orbit', grid:false,
   focus:-1, focusOpen:false, focusOpenVal:0, focusTimer:0,
   query:'', cats:{},
-  perm:[0,1,2,3,4,5,6,7,8,9,10,11],
-  activeOrder:[0,1,2,3,4,5,6,7,8,9,10,11],
+  perm:[0,1,2,3,4,5,6,7,8,9,10,11,12],
+  activeOrder:[0,1,2,3,4,5,6,7,8,9,10,11,12],
   shelf:[], drag:null, spin:null, hovered:null, page:0
 };
 var books=[];
@@ -921,6 +948,70 @@ function renderBookPage(b, idx, anim){
     '<span class="p1-foot"><b>'+esc(is0?'张飞扬':'第 '+(idx+1)+' 页')+'</b><i>'+esc(is0?d.lines+' 行':d.file)+'</i></span>';
   if(anim){ el.classList.remove('turn'); void el.offsetWidth; el.classList.add('turn'); }
 }
+/* ================= 原始数据书：Excel 风格工作表 ================= */
+function xlLetter(n){ var s=''; n++; while(n>0){ var m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=(n-m-1)/26; } return s; }
+function sheetHtml(sh, curIdx, pages){
+  var rows=sh.rows||[], nCols=0, r, c, j;
+  for(r=0;r<rows.length;r++) if(rows[r].length>nCols) nCols=rows[r].length;
+  var widths=[];
+  for(c=0;c<nCols;c++){
+    var mx=0;
+    for(r=0;r<rows.length;r++){
+      var t=String(rows[r][c]==null?'':rows[r][c]), u=0;
+      for(j=0;j<t.length;j++) u+=t.charCodeAt(j)>255?12:6.8;
+      if(u>mx) mx=u;
+    }
+    widths.push(Math.max(52,Math.min(150,Math.ceil(mx)+18)));
+  }
+  var html='<div class="xl-bar"><span class="xl-name" id="xlName">A1</span><span class="xl-fx">fx</span><span class="xl-val" id="xlVal"></span></div>'+
+    '<table class="xl"><colgroup><col style="width:34px">';
+  for(c=0;c<nCols;c++) html+='<col style="width:'+widths[c]+'px">';
+  html+='</colgroup><thead><tr><th class="xl-rh xl-corner"></th>';
+  for(c=0;c<nCols;c++) html+='<th data-col="'+c+'">'+xlLetter(c)+'</th>';
+  html+='</tr></thead><tbody>';
+  for(r=0;r<rows.length;r++){
+    html+='<tr><th class="xl-rh" data-row="'+(r+1)+'">'+(r+1)+'</th>';
+    for(c=0;c<nCols;c++){
+      var v=String(rows[r][c]==null?'':rows[r][c]);
+      html+='<td data-col="'+c+'" data-row="'+(r+1)+'"'+(v?' title="'+esc(v)+'"':'')+'>'+esc(v)+'</td>';
+    }
+    html+='</tr>';
+  }
+  html+='</tbody></table>';
+  if(pages && pages.length>1){
+    html+='<div class="xl-tabs">';
+    for(var k=0;k<pages.length;k++){
+      var nm=(pages[k].sheet&&pages[k].sheet.name)||('Sheet'+(k+1));
+      html+='<button type="button" class="xl-tab'+(k===curIdx?' on':'')+'" data-p="'+k+'">'+esc(nm)+'</button>';
+    }
+    html+='</div>';
+  }
+  return html;
+}
+function bindSheet(box, d){
+  var tbl=box.querySelector('table.xl'); if(!tbl) return;
+  function select(td){
+    var cells=box.querySelectorAll('.sel');
+    for(var k=0;k<cells.length;k++) cells[k].classList.remove('sel');
+    var r=td.getAttribute('data-row'), c=+td.getAttribute('data-col');
+    td.classList.add('sel');
+    var rh=tbl.querySelector('th.xl-rh[data-row="'+r+'"]'), ch=tbl.querySelector('thead th[data-col="'+c+'"]');
+    if(rh) rh.classList.add('sel'); if(ch) ch.classList.add('sel');
+    var nm=box.querySelector('#xlName'), vl=box.querySelector('#xlVal');
+    if(nm) nm.textContent=xlLetter(c)+r;
+    if(vl) vl.textContent=td.textContent;
+  }
+  tbl.addEventListener('click', function(e){
+    var td=e.target; while(td && td!==tbl && td.tagName!=='TD') td=td.parentNode;
+    if(td && td.tagName==='TD') select(td);
+  });
+  var first=tbl.querySelector('tbody td');
+  if(first) select(first);
+  var tabs=box.querySelectorAll('.xl-tab');
+  for(var t=0;t<tabs.length;t++){
+    (function(tb){ tb.addEventListener('click', function(){ setPage(+tb.getAttribute('data-p')); }); })(tabs[t]);
+  }
+}
 function renderPage(){
   if(state.focus<0) return;
   var d=BOOKS[state.focus], pgs=d.pages||[];
@@ -929,7 +1020,9 @@ function renderPage(){
   var box=document.getElementById('pPage'); if(!box) return;
   var html='<div class="pg-top"><span class="pg-k">'+esc(pg.k)+'</span><span class="pg-n">'+(state.page+1)+' / '+pgs.length+'</span></div>';
   var srcLines=(SRC_MAP[d.file]||'').split('\n');
-  if(pg.full){
+  if(pg.sheet){
+    html+='<h3 class="pg-h">'+esc(pg.h)+'</h3><p class="pg-p">'+esc(pg.p)+'</p>'+sheetHtml(pg.sheet, state.page, pgs);
+  }else if(pg.full){
     var out='';
     for(var li=0;li<srcLines.length;li++){
       out+='<span class="cl"><i>'+(li+1)+'</i>'+esc(srcLines[li])+'</span>\n';
@@ -955,6 +1048,7 @@ function renderPage(){
   }
   box.innerHTML=html;
   box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
+  if(pg.sheet) bindSheet(box, d);
   var dots=document.getElementById('pgDots');
   if(dots){
     dots.innerHTML=pgs.map(function(_,k){return '<button data-p="'+k+'" class="'+(k===state.page?'on':'')+'">'+(k+1)+'</button>';}).join('');
@@ -979,14 +1073,17 @@ function updateReadBtn(){
 function fillPanel(i){
   var d=BOOKS[i];
   state.page=0;
+  var pInfo=d.dataBook
+    ? '<div class="p-info"><span><b>'+esc(d.lines)+'</b> 行原始记录</span><span>文件 <b>4</b> 个</span><span>快照 <b>2026-12-15 10:00</b></span></div>'
+    : '<div class="p-info"><span><b>'+d.lines+'</b> 行代码</span><span>语言 <b>'+esc(d.lang)+'</b></span><span>运行位置 <b>'+esc(d.place)+'</b></span></div>';
   panel.innerHTML=
     '<div class="p-meta">'+esc(d.cat)+' · '+esc(d.lang)+'</div>'+
     '<h2 class="p-title">'+esc(d.file)+'</h2>'+
     '<p class="p-author">张飞扬 · 爬虫开发（数据采集）</p>'+
-    '<div class="p-info"><span><b>'+d.lines+'</b> 行代码</span><span>语言 <b>'+esc(d.lang)+'</b></span><span>运行位置 <b>'+esc(d.place)+'</b></span></div>'+
+    pInfo+
     '<div class="p-page" id="pPage"></div>'+
     '<div class="p-pnav" id="pPnav"><button id="pgPrev">← 上一页</button><div class="pg-dots" id="pgDots"></div><button id="pgNext">下一页 →</button></div>'+
-    '<div class="p-actions"><button class="btn-black" id="readBtn">翻开看看</button><button class="btn-outline" id="shelfAdd">收藏脚本</button></div>';
+    '<div class="p-actions"><button class="btn-black" id="readBtn">翻开看看</button><button class="btn-outline" id="shelfAdd">'+(d.dataBook?'收藏数据书':'收藏脚本')+'</button></div>';
   for(var k=0;k<panel.children.length;k++) panel.children[k].style.setProperty('--i',k);
   var readBtn=document.getElementById('readBtn');
   readBtn.addEventListener('click',function(){
@@ -1121,7 +1218,7 @@ function renderResults(){
     var html='';
     for(var k=0;k<resList.length;k++){
       var idx=resList[k], bd=BOOKS[idx];
-      html+='<div class="res-item'+(k===0?' sel':'')+'" data-i="'+idx+'" role="option"><span class="res-thumb" style="background-color:'+bd.cover+';background-image:url(\''+scriptCover(bd,120)+'\')"></span><span class="res-tx"><b>'+hl(bd.file,q)+'</b><span>'+hl(bd.cat,q)+' · 张飞扬 · '+bd.lines+' 行代码</span></span></div>';
+      html+='<div class="res-item'+(k===0?' sel':'')+'" data-i="'+idx+'" role="option"><span class="res-thumb" style="background-color:'+bd.cover+';background-image:url(\''+scriptCover(bd,120)+'\')"></span><span class="res-tx"><b>'+hl(bd.file,q)+'</b><span>'+hl(bd.cat,q)+' · 张飞扬 · '+bd.lines+(bd.dataBook?' 行数据':' 行代码')+'</span></span></div>';
     }
     resultsEl.innerHTML=html;
     var items=resultsEl.querySelectorAll('.res-item');
