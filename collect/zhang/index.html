@@ -451,6 +451,54 @@ body.focus .panel>*{opacity:1;transform:none}
   .xl-overlay{padding:6px}
   #xlBody{padding:8px}
 }
+
+/* ===== 概念讲解：放大看 + 点击讲解高亮代码 ===== */
+.pg-top .pg-r{display:flex;align-items:center;gap:10px}
+.pg-zoom{flex:none;border:1px solid rgba(20,20,20,.28);background:transparent;color:var(--ink);font:600 11px "Inter","Microsoft YaHei",sans-serif;padding:4px 11px;border-radius:999px;cursor:pointer;line-height:1.25;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
+.pg-zoom:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.pg-code .cl{transition:opacity .22s ease,filter .22s ease}
+.pg-code.focus .cl{filter:blur(2.2px);opacity:.18}
+.pg-code.focus .cl.on{filter:none;opacity:1;background:rgba(255,179,92,.24);box-shadow:inset 3px 0 0 #ffb35c}
+.pg-notes div{cursor:pointer;transition:background .2s,box-shadow .2s;border-radius:5px}
+.pg-notes div:hover{background:rgba(255,179,92,.14)}
+.pg-notes div.on{background:rgba(255,179,92,.22);box-shadow:inset 2px 0 0 #ffb35c}
+.pg-ul li{cursor:pointer;transition:color .2s}
+.pg-ul li:hover{color:#1f1d1a}
+.pg-ul li.on{color:#b25a16;font-weight:600}
+.pg-p{cursor:pointer;transition:color .2s}
+.pg-p.on{color:#b25a16}
+.pg-code-label{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pg-hint{font-weight:500;color:#8a867e;letter-spacing:0}
+.pg-overlay{position:fixed;inset:0;z-index:640;background:rgba(14,13,12,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:clamp(10px,2.2vh,26px) clamp(10px,2vw,30px);opacity:0;pointer-events:none;transition:opacity .28s ease}
+.pg-overlay.show{opacity:1;pointer-events:auto}
+.pg-sheet{width:100%;height:100%;max-width:1500px;background:var(--paper,#fbfaf6);border-radius:12px;box-shadow:0 30px 90px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden;transform:translateY(14px) scale(.985);transition:transform .32s var(--out)}
+.pg-overlay.show .pg-sheet{transform:none}
+.pg-sheet-head{flex:none;display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--line,rgba(20,20,20,.12));background:#fff}
+.pg-sheet-k{flex:none;font:600 12px "Inter",sans-serif;letter-spacing:.1em;color:var(--mute,#6b6862);white-space:nowrap}
+.pg-sheet-t{flex:1;min-width:0;font:600 clamp(15px,1.5vw,20px) "Inter Tight","Microsoft YaHei",sans-serif;letter-spacing:-.01em;color:var(--ink,#141414);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-sheet-hint{flex:none;font-size:11.5px;color:var(--mute,#6b6862);white-space:nowrap}
+.pg-nav{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(20,20,20,.2);background:#fff;color:var(--ink);font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.pg-nav:hover{background:var(--ink);color:#fff}
+.pg-close{flex:none;border:1px solid rgba(20,20,20,.25);background:#fff;color:var(--ink);font:600 12.5px "Inter","Microsoft YaHei",sans-serif;padding:7px 13px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.pg-close:hover{background:var(--ink);color:#fff}
+.pg-ov-body{flex:1;min-height:0;overflow:auto;padding:clamp(18px,3vh,34px) clamp(18px,4vw,56px) clamp(26px,4vh,46px);max-width:1180px;width:100%;margin:0 auto;box-sizing:border-box}
+.pg-ov-body .pg-h{font-size:clamp(24px,2.6vw,38px);margin-bottom:12px}
+.pg-ov-body .pg-p{font-size:clamp(15px,1.35vw,19px);line-height:1.75;max-width:70em}
+.pg-ov-body .pg-ul{gap:10px;margin-top:14px}
+.pg-ov-body .pg-ul li{font-size:clamp(14px,1.25vw,17.5px);line-height:1.65;padding-left:18px}
+.pg-ov-body .pg-notes{padding:14px 16px;gap:8px;margin:18px 0 12px}
+.pg-ov-body .pg-notes div{font-size:clamp(14px,1.25vw,17.5px);line-height:1.6;gap:10px}
+.pg-ov-body .pg-code-label{font-size:12.5px;margin:14px 0 8px}
+.pg-ov-body .pg-code.excerpt{max-height:none;overflow-x:auto;overflow-y:hidden;font-size:clamp(13px,1.15vw,16.5px);line-height:1.8;padding:16px 20px;border-radius:12px}
+.pg-ov-body .pg-code .cl i{width:3em;margin-right:1.1em}
+.pg-ov-body .pg-code.focus .cl{filter:blur(3px);opacity:.18}
+.pg-ov-body .pg-code.focus .cl.on{filter:none;opacity:1}
+@media (max-width:760px){
+  .pg-sheet-hint{display:none}
+  .pg-sheet-head{gap:8px;padding:10px 10px}
+  .pg-ov-body{padding:16px 14px 26px}
+  .pg-sheet-k{display:none}
+}
 </style>
 </head>
 <body>
@@ -525,6 +573,21 @@ body.focus .panel>*{opacity:1;transform:none}
       <button type="button" class="xl-close" id="xlClose">关闭 ✕</button>
     </div>
     <div id="xlBody"></div>
+  </div>
+</div>
+
+
+<div class="pg-overlay" id="pgOverlay" aria-hidden="true">
+  <div class="pg-sheet" role="dialog" aria-modal="true" aria-label="概念讲解放大查看">
+    <div class="pg-sheet-head">
+      <span class="pg-sheet-k" id="pgOvK"></span>
+      <span class="pg-sheet-t" id="pgOvT"></span>
+      <span class="pg-sheet-hint">点击 ①② 讲解条 / 标题 / 要点 → 高亮对应代码，其余模糊 · ← → 翻页 · Esc 关闭</span>
+      <button type="button" class="pg-nav" id="pgOvPrev" title="上一页">←</button>
+      <button type="button" class="pg-nav" id="pgOvNext" title="下一页">→</button>
+      <button type="button" class="pg-close" id="pgOvClose">关闭 ✕</button>
+    </div>
+    <div class="pg-ov-body" id="pgOvBody"></div>
   </div>
 </div>
 
@@ -1093,13 +1156,105 @@ function renderXL(){
   bindSheet(body, d);
   body.scrollTop=0; body.scrollLeft=0;
 }
+var pgOvOpen=false;
+function conceptHtml(pg, srcLines){
+  var notes=pg.notes||[], mark={};
+  for(var ni=0;ni<notes.length;ni++){ mark[notes[ni][0]]=notes[ni][1]; }
+  var ul='';
+  if(pg.ul && pg.ul.length){ ul='<ul class="pg-ul">'+pg.ul.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'; }
+  var notesHtml='';
+  if(notes.length){
+    notesHtml='<div class="pg-notes">'+notes.map(function(n){return '<div data-line="'+n[0]+'"><b>'+esc(n[1])+'</b><span>'+esc(n[2])+'</span></div>';}).join('')+'</div>';
+  }
+  var a=pg.a||1, b=Math.min(pg.b||a+8, srcLines.length);
+  var out2='';
+  for(var ln=a; ln<=b; ln++){
+    var mk=mark[ln];
+    out2+='<span class="cl'+(mk?' hl':'')+'" data-line="'+ln+'"><i>'+ln+'</i>'+(mk?'<b class="mk">'+esc(mk)+'</b>':'')+esc(srcLines[ln-1]||'')+'</span>\n';
+  }
+  return '<h3 class="pg-h">'+esc(pg.h)+'</h3><p class="pg-p">'+esc(pg.p)+'</p>'+ul+notesHtml+
+    '<div class="pg-code-label"><span>对应代码 · 第 '+a+'–'+b+' 行（标注在高亮行）</span><span class="pg-hint">点击 ①② 讲解条 → 高亮该行、其余模糊；点标题/要点 → 高亮全部标注行</span></div>'+
+    '<pre class="pg-code excerpt">'+out2+'</pre>';
+}
+function bindPgFocus(box, pg){
+  var pre=box.querySelector('pre.pg-code'); if(!pre) return;
+  function clearFocus(){
+    pre.classList.remove('focus'); pre.dataset.focus='';
+    var els=box.querySelectorAll('.cl.on,.pg-notes div.on,.pg-ul li.on,.pg-p.on');
+    for(var i=0;i<els.length;i++) els[i].classList.remove('on');
+  }
+  function setFocusLine(ln, srcEl){
+    if(srcEl.classList.contains('on')){ clearFocus(); return; }
+    clearFocus();
+    var cell=pre.querySelector('.cl[data-line="'+ln+'"]');
+    if(!cell) return;
+    pre.classList.add('focus'); pre.dataset.focus='L'+ln;
+    cell.classList.add('on');
+    srcEl.classList.add('on');
+    var note=box.querySelector('.pg-notes div[data-line="'+ln+'"]');
+    if(note && note!==srcEl) note.classList.add('on');
+    var cr=cell.getBoundingClientRect(), br=box.getBoundingClientRect();
+    if(cr.top < br.top+30 || cr.bottom > br.bottom-30) box.scrollTop += (cr.top - br.top) - Math.min(br.height*0.32, 150);
+  }
+  function setFocusAll(srcEl){
+    if(srcEl.classList.contains('on')){ clearFocus(); return; }
+    clearFocus();
+    pre.classList.add('focus'); pre.dataset.focus='all';
+    srcEl.classList.add('on');
+    var hl=pre.querySelectorAll('.cl.hl');
+    for(var i=0;i<hl.length;i++) hl[i].classList.add('on');
+  }
+  var noteEls=box.querySelectorAll('.pg-notes div[data-line]');
+  for(var i=0;i<noteEls.length;i++){
+    (function(el){ el.addEventListener('click', function(e){ e.stopPropagation(); setFocusLine(el.getAttribute('data-line'), el); }); })(noteEls[i]);
+  }
+  var pEl=box.querySelector('.pg-p');
+  if(pEl) pEl.addEventListener('click', function(){ setFocusAll(pEl); });
+  var liEls=box.querySelectorAll('.pg-ul li');
+  for(var k=0;k<liEls.length;k++){
+    (function(li){ li.addEventListener('click', function(){ setFocusAll(li); }); })(liEls[k]);
+  }
+  pre.dataset.focus='';
+}
+function openPgOv(){
+  if(state.focus<0) return;
+  var d=BOOKS[state.focus], pgs=d.pages||[], pg=pgs[state.page];
+  if(!pg || pg.full || pg.sheet) return;
+  pgOvOpen=true;
+  renderPgOv();
+  var ov=document.getElementById('pgOverlay');
+  if(ov){ ov.classList.add('show'); ov.setAttribute('aria-hidden','false'); }
+  document.body.classList.add('pgov-on');
+}
+function closePgOv(){
+  if(!pgOvOpen) return;
+  pgOvOpen=false;
+  var ov=document.getElementById('pgOverlay');
+  if(ov){ ov.classList.remove('show'); ov.setAttribute('aria-hidden','true'); }
+  document.body.classList.remove('pgov-on');
+}
+function renderPgOv(){
+  if(!pgOvOpen || state.focus<0) return;
+  var d=BOOKS[state.focus], pgs=d.pages||[], pg=pgs[state.page];
+  if(!pg || pg.full || pg.sheet){ closePgOv(); return; }
+  var srcLines=(SRC_MAP[d.file]||'').split('\n');
+  var kEl=document.getElementById('pgOvK'), tEl=document.getElementById('pgOvT');
+  if(kEl) kEl.textContent=pg.k+' · '+d.file;
+  if(tEl) tEl.textContent=pg.h||'';
+  var body=document.getElementById('pgOvBody');
+  body.innerHTML=conceptHtml(pg, srcLines);
+  bindPgFocus(body, pg);
+  body.scrollTop=0;
+}
 function renderPage(){
   if(state.focus<0) return;
   var d=BOOKS[state.focus], pgs=d.pages||[];
   if(state.page<0 || state.page>=pgs.length) state.page=0;
   var pg=pgs[state.page];
   var box=document.getElementById('pPage'); if(!box) return;
-  var html='<div class="pg-top"><span class="pg-k">'+esc(pg.k)+'</span><span class="pg-n">'+(state.page+1)+' / '+pgs.length+'</span></div>';
+  var isConcept = (!pg.sheet && !pg.full);
+  var html='<div class="pg-top"><span class="pg-k">'+esc(pg.k)+'</span><span class="pg-r"><span class="pg-n">'+(state.page+1)+' / '+pgs.length+'</span>'+
+    (isConcept?'<button type="button" class="pg-zoom" id="pgZoom" title="放大看概念 + 代码">⤢ 放大看</button>':'')+'</span></div>';
   var srcLines=(SRC_MAP[d.file]||'').split('\n');
   if(pg.sheet){
     html+='<h3 class="pg-h">'+esc(pg.h)+'</h3><p class="pg-p">'+esc(pg.p)+'</p>'+sheetHtml(pg.sheet, state.page, pgs);
@@ -1110,26 +1265,16 @@ function renderPage(){
     }
     html+='<h3 class="pg-h">'+esc(pg.h)+'</h3><p class="pg-p">'+esc(pg.p)+'</p><pre class="pg-code full">'+out+'</pre>';
   }else{
-    var notes=pg.notes||[], mark={};
-    for(var ni=0;ni<notes.length;ni++){ mark[notes[ni][0]]=notes[ni][1]; }
-    var ul='';
-    if(pg.ul && pg.ul.length){ ul='<ul class="pg-ul">'+pg.ul.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'; }
-    var notesHtml='';
-    if(notes.length){
-      notesHtml='<div class="pg-notes">'+notes.map(function(n){return '<div><b>'+esc(n[1])+'</b><span>'+esc(n[2])+'</span></div>';}).join('')+'</div>';
-    }
-    var a=pg.a||1, b=Math.min(pg.b||a+8, srcLines.length);
-    var out2='';
-    for(var ln=a; ln<=b; ln++){
-      var mk=mark[ln];
-      out2+='<span class="cl'+(mk?' hl':'')+'"><i>'+ln+'</i>'+(mk?'<b class="mk">'+esc(mk)+'</b>':'')+esc(srcLines[ln-1]||'')+'</span>\n';
-    }
-    html+='<h3 class="pg-h">'+esc(pg.h)+'</h3><p class="pg-p">'+esc(pg.p)+'</p>'+ul+notesHtml+
-      '<div class="pg-code-label">对应代码 · 第 '+a+'–'+b+' 行（标注在高亮行）</div><pre class="pg-code excerpt">'+out2+'</pre>';
+    html+=conceptHtml(pg, srcLines);
   }
   box.innerHTML=html;
   box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
   if(pg.sheet) bindSheet(box, d);
+  if(isConcept){
+    bindPgFocus(box, pg);
+    var zb=box.querySelector('#pgZoom');
+    if(zb) zb.addEventListener('click', function(e){ e.stopPropagation(); openPgOv(); });
+  }
   var dots=document.getElementById('pgDots');
   if(dots){
     dots.innerHTML=pgs.map(function(_,k){return '<button data-p="'+k+'" class="'+(k===state.page?'on':'')+'">'+(k+1)+'</button>';}).join('');
@@ -1146,6 +1291,7 @@ function setPage(n){
   renderPage();
   renderBookPage(books[state.focus], n, true);
   if(xlOpen) renderXL();
+  if(pgOvOpen) renderPgOv();
   if(!state.focusOpen){ state.focusOpen=true; state.focusOpenVal=.92; }
   var rb=document.getElementById('readBtn'); if(rb) rb.textContent='合上内页';
 }
@@ -1196,6 +1342,7 @@ function openFocus(i){
 function closeFocus(){
   if(state.focus<0) return;
   if(xlOpen) closeXL();
+  if(pgOvOpen) closePgOv();
   var old=state.focus; state.focus=-1; state.focusOpen=false; state.focusOpenVal=0;
   clearTimeout(state.focusTimer);
   document.body.classList.remove('focus');
@@ -1480,6 +1627,12 @@ function bind(){
 
   /* keyboard */
   window.addEventListener('keydown',function(e){
+    if(pgOvOpen){
+      if(e.key==='Escape'){ e.preventDefault(); closePgOv(); }
+      else if(e.key==='ArrowLeft' || e.key==='PageUp'){ e.preventDefault(); setPage(state.page-1); }
+      else if(e.key==='ArrowRight' || e.key==='PageDown'){ e.preventDefault(); setPage(state.page+1); }
+      return;
+    }
     if(xlOpen){
       if(e.key==='Escape'){ e.preventDefault(); closeXL(); }
       else if(e.key==='ArrowUp' || e.key==='PageUp'){ e.preventDefault(); setPage(state.page-1); }
@@ -1500,6 +1653,15 @@ function bind(){
       hideResults(); searchInput.blur(); hideShelf();
     }
   });
+
+  /* 概念放大看层 */
+  var pgOv=document.getElementById('pgOverlay');
+  if(pgOv){
+    document.getElementById('pgOvClose').addEventListener('click', closePgOv);
+    document.getElementById('pgOvPrev').addEventListener('click', function(){ setPage(state.page-1); });
+    document.getElementById('pgOvNext').addEventListener('click', function(){ setPage(state.page+1); });
+    pgOv.addEventListener('click', function(e){ if(e.target===pgOv) closePgOv(); });
+  }
 
   /* brand click resets to orbit */
   document.getElementById('brand').addEventListener('click',function(e){
