@@ -67,6 +67,7 @@ img,svg,canvas{display:block}
 .h1{position:absolute;inset:0;pointer-events:none}
 .h1 .title{position:absolute;left:calc(38 * var(--u));top:calc(93 * var(--u));overflow:hidden;padding-bottom:.08em;font-family:"Archivo Wide","Smiley Sans EF",sans-serif;font-stretch:100%;font-weight:400;font-size:calc(48.4 * var(--u));line-height:1.2;letter-spacing:-.012em;word-spacing:.12em;text-transform:uppercase;white-space:nowrap}
 .h1 .title>span{display:block}
+.h1 .title .t-sub{font-size:.58em;line-height:1.16;letter-spacing:.02em;word-spacing:0;margin-top:.18em;color:rgba(237,227,218,.9)}
 .h1 .body{position:absolute;left:calc(1210 * var(--u));top:calc(99 * var(--u));width:calc(194 * var(--u));overflow:hidden;font-family:"Onest","LXGW WenKai EF",system-ui,sans-serif;font-size:max(11px,calc(12.6 * var(--u)));line-height:1.36;color:rgba(237,227,218,.86)}
 .h1 .body>span{display:block}
 .codebtn{position:absolute;left:calc(92 * var(--u));top:calc(232 * var(--u));display:inline-flex;align-items:center;gap:calc(10 * var(--u));height:calc(48 * var(--u));padding:0 calc(24 * var(--u));border:1px solid rgba(237,227,218,.42);border-radius:999px;font-family:"Onest","LXGW WenKai EF",system-ui,sans-serif;font-size:max(12px,calc(14.5 * var(--u)));font-weight:500;letter-spacing:.06em;color:var(--light);background:rgba(18,17,16,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer;pointer-events:auto;transition:background .3s,color .3s,border-color .3s}
@@ -304,7 +305,7 @@ img,svg,canvas{display:block}
   </div>
 
   <section class="h1">
-    <h1 class="title"><span>GamePulse · 把四个平台的游戏数据，炼成一张干净长表。</span></h1>
+    <h1 class="title"><span class="t-main">GamePulse</span><span class="t-sub">四平台游戏数据炼表</span></h1>
     <p class="body"><span>负责四源数据清洗、多源融合与实体归一化、统计分析与检验，全程 Jupyter + pandas。</span></p>
     <button class="codebtn" id="codeBtn" type="button">代码层面 <i aria-hidden="true">↓</i></button>
     <div class="captions">
@@ -389,6 +390,7 @@ var moundR=$('.mound-r');
 var navLinks=$$('.links a');
 var menuBtn=$('.menu');
 var titleInner=$('.h1 .title > span');
+var titleSpans=Array.prototype.slice.call(document.querySelectorAll('.h1 .title > span'));
 var bodyInner=$('.h1 .body > span');
 var glyphs=$('.glyphs');
 var codeBtn=$('#codeBtn');
@@ -431,7 +433,7 @@ function heroIn(base,replay){
   var mfill=replay?'forwards':'both';
   anim(moundR,[{transform:'translateX(45%)'},{transform:'none'}],{duration:1700,delay:0+base,easing:QOUT,fill:mfill});
   anim(moundL,[{transform:'translateX(-45%)'},{transform:'none'}],{duration:1700,delay:40+base,easing:QOUT,fill:mfill});
-  anim(titleInner,[{transform:'translateY(-100%)'},{transform:'none'}],{duration:950,delay:390+base,easing:COUT});
+  for(var tsi=0;tsi<titleSpans.length;tsi++) anim(titleSpans[tsi],[{transform:'translateY(-100%)'},{transform:'none'}],{duration:950,delay:390+base+tsi*90,easing:COUT});
   anim(bodyInner,[{transform:'translateY(100%)'},{transform:'none'}],{duration:900,delay:450+base,easing:COUT});
   anim(codeBtn,[{opacity:0},{opacity:1}],{duration:260,delay:570+base});
   var offs=[0,100,270,240,200];
@@ -446,7 +448,7 @@ function heroIn(base,replay){
 
 /* hero out (section 8), from the exact current pose */
 function heroOut(){
-  anim(titleInner,{transform:'translateY(-100%)'},{duration:280,delay:0,easing:CIN});
+  for(var tsj=0;tsj<titleSpans.length;tsj++) anim(titleSpans[tsj],{transform:'translateY(-100%)'},{duration:280,delay:tsj*40,easing:CIN});
   anim(bodyInner,{transform:'translateY(100%)'},{duration:250,delay:50,easing:CIN});
   var cdel=[0,20,40,60];
   for(var c=0;c<capRows.length;c++){
