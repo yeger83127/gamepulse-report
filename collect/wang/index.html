@@ -237,10 +237,9 @@ html,body{font-family:"Geist","LXGW WenKai","Microsoft YaHei",system-ui,sans-ser
   <section class="blk" id="hero">
     <div class="eyebrow hide" data-scr="数据采集 · 大屏开发与文档"><i></i><span>数据采集 · 大屏开发与文档</span></div>
     <h1 class="h" data-lines="从四源快照|到一座可视化大屏"><span class="ln">从四源快照</span><span class="ln">到一座可视化大屏</span></h1>
-    <p class="p hide">四源原始数据 6,196 条采集回来后，快照归并成 2,108 条在架（Steam 133 / GOG 1,419 / WeGame 500 / Epic 56），再清洗融合成 clean_games.csv（1,575 行 × 26 列）与 15 个前端数据 JSON，整理成 13 张结果表统一放进云服务器 MySQL 的 gamepulse_db，直接交给大屏上屏：欢迎页选玩家 / 开发者 / 平台运营商三种身份，五个标签页 + three.js 3D 游戏列表，ECharts 画图、GSAP 管动效，50 张封面与第三方库全部本地化，断网也能演示。</p>
+    <p class="p hide">四源原始数据 6,196 条经快照归并成 2,108 款在架（Steam 133 / GOG 1,419 / WeGame 500 / Epic 56），清洗融合后整理成 13 张结果表与 15 个前端数据 JSON 放进 MySQL 的 gamepulse_db，直接交给大屏上屏：三种身份、五个标签页 + three.js 3D 游戏列表，ECharts 画图、断网也能演示。</p>
     <div class="btns">
       <a class="btn pri hide" href="http://124.223.116.74:8080/" target="_blank" rel="noopener">打开可视化大屏 <b>+</b></a>
-      <a class="btn sec hide" href="http://124.223.116.74:8080/#/item/discount" target="_blank" rel="noopener">查看打折分析页</a>
     </div>
     <div class="presenter" aria-label="主讲人 王镇涛">
       <div class="pv-card">
@@ -253,7 +252,7 @@ html,body{font-family:"Geist","LXGW WenKai","Microsoft YaHei",system-ui,sans-ser
   <section class="blk" id="secB">
     <div class="eyebrow" data-scr="大屏数据链路 · 链路数据优化更新"><i></i><span>大屏数据链路 · 链路数据优化更新</span></div>
     <h2 class="h" data-lines="四源快照进库，十三张表逐表上屏。"><span class="ln">四源快照进库，十三张表逐表上屏。</span></h2>
-    <p class="p">采集交付的四源快照 2,108 条在架（Steam 133 / GOG 1,419 / WeGame 500 / Epic 56），连同扩源文件（168 小时逐小时结转 16,800 格、热榜在线、语言兼容、更新动态、促销日历）统一进入云服务器 MySQL 的 gamepulse_db，按大屏图表口径整理成 13 张结果表：平台总览、跨平台同款 12 款、价格带、逐小时付费均价、区域价差、促销日历、热榜、品类、销量估算等，逐表核对行数、NULL 数与聚合值，再交给单页大屏上屏。</p>
+    <p class="p">四源快照 2,108 条在架（Steam 133 / GOG 1,419 / WeGame 500 / Epic 56）连同扩源文件（168 小时逐小时结转 16,800 格、热榜、语言兼容、更新动态、促销日历）进入云服务器 MySQL 的 gamepulse_db，按大屏图表口径整理成 13 张结果表，逐表核对行数、NULL 数与聚合值后交给单页大屏上屏。</p>
     <ul class="bnum" id="bNums">
       <li><b>13</b><span>张结果表入 gamepulse_db</span></li>
       <li><b>3,664,317</b><span>热榜 SUM(ccu)</span></li>
@@ -267,7 +266,7 @@ html,body{font-family:"Geist","LXGW WenKai","Microsoft YaHei",system-ui,sans-ser
   <section class="blk" id="secC">
     <div class="eyebrow" data-scr="可视化呈现"><i></i><span>可视化呈现</span></div>
     <h2 class="h" data-lines="从四源快照|到每一张图"><span class="ln">从四源快照</span><span class="ln">到每一张图</span></h2>
-    <p class="p">大屏不用另做数据：13 张结果表和 15 个前端数据 JSON 按图表口径灌进单页网站，ECharts 画图、three.js 做 3D 画廊、GSAP 管动效，第三方库、字体和 50 张封面全部本地化，教室断网也能演示。点开下面四张卡片，看数据从原始 CSV 一路到大屏的每一步。</p>
+    <p class="p">13 张结果表和 15 个前端数据 JSON 灌进单页网站，ECharts 画图、three.js 做 3D 画廊，第三方库、字体与封面全部本地化，教室断网也能演示。点开下面四张卡片，看数据从原始 CSV 一路到大屏的每一步。</p>
     <div class="flow" id="flow">
       <button class="fc" type="button" data-i="0"><i>01</i><b>原始交付</b><span>四源原始 CSV 6,196 条 + 扩源文件 → 交付包</span><em>点击展开 ↗</em></button>
       <button class="fc" type="button" data-i="1"><i>02</i><b>清洗融合</b><span>快照归并 2,108 条 → 清洗融合 → clean_games</span><em>点击展开 ↗</em></button>
@@ -831,10 +830,10 @@ function intro(now){
   const pg=eo(clamp((t-0.83)/0.30));
   pri.style.opacity=pg>0?1:0; pri.style.clipPath=`inset(0 ${(1-pg)*100}% 0 0 round 999px)`;
   heroP.style.opacity=clamp((t-0.97)/0.33);
-  sec.style.opacity=clamp((t-1.17)/0.13);
+  if(sec) sec.style.opacity=clamp((t-1.17)/0.13);
   return t;
 }
-function finishIntro(){navEls.forEach(e=>e.style.opacity=1);heroE.done();heroH.done();pri.style.opacity=1;pri.style.clipPath='none';heroP.style.opacity=1;sec.style.opacity=1;}
+function finishIntro(){navEls.forEach(e=>e.style.opacity=1);heroE.done();heroH.done();pri.style.opacity=1;pri.style.clipPath='none';heroP.style.opacity=1;if(sec) sec.style.opacity=1;}
 
 /* ---------- loop: smoothed scroll (Lenis-like), everything scrubbed ---------- */
 let sSm=0, last=null;

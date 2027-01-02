@@ -210,7 +210,7 @@ h1,h2{margin:0;font-family:'Quantico','Smiley Sans EF','Microsoft YaHei',sans-se
       <span>项目</span>
       <span class="ind">介绍</span>
     </h2>
-    <p>GamePulse 是一套跨平台游戏市场的数据采集与清洗分析项目。我们从 Steam、GOG、WeGame、Epic 四个 PC 游戏商店采集公开数据：6,196 条原始记录经快照归并成 2,108 款在架（Steam 133 / GOG 1,419 / WeGame 500 / Epic 56），再完成缺失值、去重、异常值、格式转换四类清洗与多源融合，得到 1,575 行清洗长表，并整理出 13 张结果表与 15 个前端数据 JSON 交给可视化大屏，服务玩家、独立开发者与平台运营商三类读者。</p>
+    <p>GamePulse 是跨平台游戏市场的数据采集与清洗分析项目：从 Steam、GOG、WeGame、Epic 四个 PC 商店采集公开数据，6,196 条原始记录经快照归并成 2,108 款在架，清洗融合后产出 13 张结果表与 15 个前端数据 JSON，交给可视化大屏展示。</p>
     <a class="cta" href="#source">查看采集来源 <span class="line"></span></a>
   </div>
   <div class="about-right">
@@ -226,7 +226,6 @@ h1,h2{margin:0;font-family:'Quantico','Smiley Sans EF','Microsoft YaHei',sans-se
     <span>数据采集来源</span>
     <span class="ind">地址与方法</span>
   </h2>
-  <p>四个平台的公开数据地址与采集方法。原始记录合计 6,196 条，快照归并后 2,108 款在架。</p>
   <div class="src-grid">
     <article class="src-card">
       <div class="src-top"><h3>Steam</h3><span class="src-method">官方 API</span></div>
@@ -272,8 +271,7 @@ h1,h2{margin:0;font-family:'Quantico','Smiley Sans EF','Microsoft YaHei',sans-se
         <span>项目背景</span>
         <span class="ind">为什么做</span>
       </h2>
-      <p>最开始我们想做的是跨平台比价：同一款游戏在不同平台价格不一样。查了资料、也看了实际数据之后发现，基础价基本一致——游戏卖多少钱主要由发行商决定，平台抽成高低并不影响定价；真正拉开差距的是时间：促销活动错开、独占与上架覆盖不同、区域定价也有差异。于是我们把题目定为「基础价趋同下的渠道竞争格局」，用四个平台的公开数据把这件事讲清楚。</p>
-      <p>这套数据服务三类读者：玩家想知道在哪买便宜、什么时候买；独立开发者想知道竞品怎么打折、上哪个平台、各区域怎么定价；平台运营商想知道其他平台的促销和定价是怎么安排的。</p>
+      <p>一开始想做跨平台比价，但数据告诉我们：基础价基本一致——卖多少钱主要由发行商决定，平台抽成并不影响定价；真正拉开差距的是时间：促销错开、独占与上架覆盖、区域定价不同。所以题目定为「基础价趋同下的渠道竞争格局」。</p>
       <a class="cta" href="#team">进入人物介绍 <span class="line"></span></a>
     </div>
     <div class="bg-stats">
@@ -356,13 +354,13 @@ h1,h2{margin:0;font-family:'Quantico','Smiley Sans EF','Microsoft YaHei',sans-se
   /* ---------- 人物介绍轮播（toonhub） ---------- */
   var SLIDES = [
     { name:'张飞扬', role:'采集开发 · 爬虫与交付', bg:'#F2F1F0', fg:'#1a1c1e', ghost:'#D8DDE1',
-      desc:'公共采集引擎 + Steam / GOG / WeGame / Epic 四平台爬取脚本、反爬与分页、扩展数据采集、云服务器定时任务与交付链路。',
+      desc:'公共采集引擎与四平台爬取脚本、反爬分页、云服务器定时采集与交付链路。',
       link:'zhang/index.html', linkText:'进入采集汇报', ext:false },
     { name:'钟超', role:'清洗融合 · 统计分析', bg:'#15BCDF', fg:'#0d262c', ghost:'#F2F1F0',
-      desc:'四类清洗、快照归并、标题归一化与 difflib 实体匹配、衍生字段、平台结构 / 价格时序 / 区域价差 / 统计检验，导出 15 个前端 JSON。',
+      desc:'四类清洗、快照归并、实体匹配与统计分析，导出 15 个前端数据 JSON。',
       link:'zhong/index.html', linkText:'进入清洗汇报', ext:false },
     { name:'王镇涛', role:'大屏开发 · 文档答辩', bg:'#6b6f72', fg:'#FFFFFF', ghost:'#FFFFFF',
-      desc:'总项目可视化大屏：单页离线网站 + Flask 入口、五个标签页、three.js 3D 游戏列表、ECharts 图表、13 张结果表逐表上屏。',
+      desc:'单页大屏 + Flask 入口、五个标签页、three.js 3D 列表与 13 张结果表上屏。',
       link:'wang/index.html', linkText:'进入大屏汇报', ext:false }
   ];
   var stage = document.getElementById('thStage');
